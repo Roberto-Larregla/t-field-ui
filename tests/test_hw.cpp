@@ -240,7 +240,7 @@ static void visit_everything()
     app->open_direct_chat(2);
     th::tick(100);
     app->show(ScreenId::Team);
-    lv_obj_send_event(lv_group_get_obj_by_index(app->team_screen.group, 2), LV_EVENT_CLICKED, nullptr); // Toda la red
+    lv_obj_send_event(lv_group_get_obj_by_index(app->team_screen.group, 1), LV_EVENT_CLICKED, nullptr); // Toda la red
     th::tick(100);
     app->show_node(1001);
     app->show_node_on_map(2);
@@ -331,7 +331,7 @@ APP_TEST(hw_tiempos)
     th::tick(100);
     timing("telemetría de 250 nodos, en el inicio", best_us([&] { app->set_team(nodes); }), 50);
     app->show(ScreenId::Team);
-    lv_obj_send_event(lv_group_get_obj_by_index(app->team_screen.group, 2), LV_EVENT_CLICKED, nullptr);
+    lv_obj_send_event(lv_group_get_obj_by_index(app->team_screen.group, 1), LV_EVENT_CLICKED, nullptr);
     th::tick(50);
     timing("telemetría de 250 nodos, en Toda la red", best_us([&] {
                nodes[7].heard_ago_s += 60;
@@ -432,7 +432,7 @@ APP_TEST(hw_250_nodos)
     sd_routes();
     heavy_day();
     app->show(ScreenId::Team);
-    lv_obj_send_event(lv_group_get_obj_by_index(app->team_screen.group, 2), LV_EVENT_CLICKED, nullptr);
+    lv_obj_send_event(lv_group_get_obj_by_index(app->team_screen.group, 1), LV_EVENT_CLICKED, nullptr);
     th::tick(100);
     CHECK(th::visible_text("Se muestran los 50"));
     int tiles = 0; // fichas (156 px de ancho): mi equipo + los 50 ajenos más cercanos

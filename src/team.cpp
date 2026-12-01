@@ -97,20 +97,6 @@ static void split_distance(const std::string &d, std::string &num, std::string &
     unit = sp == std::string::npos ? "" : d.substr(sp);
 }
 
-static lv_obj_t *band_esc(lv_obj_t *band, App *app, lv_group_t *g, uint32_t press)
-{
-    lv_obj_t *esc = button(band, 4, 3, 28, 16, press, col::SURF, g);
-    lv_obj_set_style_bg_opa(esc, LV_OPA_TRANSP, 0);
-    lv_obj_set_style_bg_opa(esc, LV_OPA_COVER, LV_STATE_PRESSED);
-    lv_obj_set_style_bg_color(esc, c(press), LV_STATE_PRESSED);
-    lv_obj_set_style_radius(esc, 2, 0);
-    lv_obj_set_style_outline_color(esc, c(col::SURF), LV_STATE_FOCUS_KEY);
-    lv_obj_center(label(esc, &tfield_font_12b, col::SURF, "Esc"));
-    lv_obj_add_event_cb(
-        esc, [](lv_event_t *e) { static_cast<App *>(lv_event_get_user_data(e))->back(); }, LV_EVENT_CLICKED, app);
-    return esc;
-}
-
 void TeamScreen::create(App *app)
 {
     app_ = app;
@@ -121,14 +107,13 @@ void TeamScreen::create(App *app)
     lv_obj_remove_flag(screen, LV_OBJ_FLAG_SCROLLABLE);
     group = lv_group_create();
 
-    // --- Franja morada: Esc, 2 Equipo, Pedir posiciones
+    // --- Franja morada: 2 Equipo, Pedir posiciones
     lv_obj_t *h = box(screen, 0, 0, SCREEN_W, BAND_H, col::PURPLE);
-    band_esc(h, app, group, 0x2A2070);
-    lv_obj_t *sq = box(h, 37, 4, 14, 14, col::SURF);
+    lv_obj_t *sq = box(h, 6, 4, 14, 14, col::SURF);
     lv_obj_set_style_radius(sq, 2, 0);
     lv_obj_center(label(sq, &tfield_font_12b, col::PURPLE, "2"));
-    lv_obj_set_pos(picto(h, &tfield_picto_users, col::SURF), 55, 4);
-    lv_obj_set_pos(label(h, &tfield_font_14b, col::SURF, tr("Equipo")), 73, 3);
+    lv_obj_set_pos(picto(h, &tfield_picto_users, col::SURF), 24, 4);
+    lv_obj_set_pos(label(h, &tfield_font_14b, col::SURF, tr("Equipo")), 42, 3);
     // pedir la posición a todo el equipo de una vez
     ask_all_ = button(h, SCREEN_W - 118, 3, 114, 16, col::PURPLE, col::SURF, nullptr);
     lv_obj_set_style_radius(ask_all_, 3, 0);
@@ -219,10 +204,9 @@ void TeamScreen::create(App *app)
     detail_group_ = lv_group_create();
     detail_ = box(screen, 0, 0, SCREEN_W, SCREEN_H, col::BG);
     d_band_ = box(detail_, 0, 0, SCREEN_W, BAND_H, col::PURPLE);
-    d_esc_ = band_esc(d_band_, app, detail_group_, 0x2A2070);
     d_name_ = label(d_band_, &tfield_font_14b, col::SURF, "");
-    lv_obj_set_pos(d_name_, 38, 3);
-    lv_obj_set_size(d_name_, 180, 16);
+    lv_obj_set_pos(d_name_, 6, 3);
+    lv_obj_set_size(d_name_, 212, 16);
     lv_label_set_long_mode(d_name_, LV_LABEL_LONG_MODE_DOTS);
     d_role_ = label(d_band_, &tfield_font_12, col::SURF, "");
     lv_obj_set_size(d_role_, 96, 14);
@@ -513,8 +497,8 @@ void TeamScreen::rebuild_list()
         set_bg(r.bat_fill, pct >= 0 && pct < 20 ? col::RED : col::INK);
         set_w(r.bat_fill, pct < 0 ? 0 : 104 * pct / 100);
         char pb[12];
-        if (n.battery > 100)
-            snprintf(pb, sizeof(pb), "USB");
+        if (n.battery > 100) // 101: llena o cargando (la T-Deck no sabe si está enchufada)
+            snprintf(pb, sizeof(pb), "100%%");
         else if (n.battery >= 0)
             snprintf(pb, sizeof(pb), "%d%%", n.battery);
         else
@@ -617,7 +601,8 @@ void TeamScreen::refresh_detail()
         lv_obj_update_layout(d_dist_);
         lv_obj_update_layout(d_dist_unit_);
         int32_t w = lv_obj_get_width(d_dist_) + lv_obj_get_width(d_dist_unit_);
-        lv_obj_set_pos(d_dist_, (104 - 4 - w) / 2, 31);
+        // con ui::align: tras un nodo sin posición (centrado) el dato quedaba corrido hacia abajo
+        ui::align(d_dist_, LV_ALIGN_TOP_LEFT, (104 - 4 - w) / 2, 31);
         ui::align_to(d_dist_unit_, d_dist_, LV_ALIGN_OUT_RIGHT_BOTTOM, 0, -3);
         snprintf(buf, sizeof(buf), "%s %d\xC2\xB0", cardinal(n->bearing_deg), n->bearing_deg);
         set_text(d_bear_, buf);
@@ -659,7 +644,7 @@ void TeamScreen::refresh_detail()
     }
     set_text(d_tlbl_[1], bl);
     if (n->battery > 100)
-        set_text(d_tval_[1], "USB");
+        set_text(d_tval_[1], "100 %");
     else if (n->battery >= 0) {
         snprintf(buf, sizeof(buf), "%d %%", n->battery);
         set_text(d_tval_[1], buf);

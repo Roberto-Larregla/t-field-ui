@@ -1507,8 +1507,12 @@ bool App::handle_key(uint32_t key)
             rotate_accent(focused0);
         return true;
     }
-    // el teclado de la T-Deck no tiene Esc: Borrar fuera de un cuadro de texto es "volver"
-    if (key == LV_KEY_BACKSPACE && !in_text)
+    // el teclado de la T-Deck no tiene Esc (y la pantalla no tiene botón Esc): Borrar fuera de
+    // un cuadro de texto es "volver", y también con el cuadro vacío, para no quedar atrapado
+    // al entrar a Mensajes o a una sección de Ajustes con el cursor en un cuadro. En los
+    // diálogos del mapa no: ahí volver descarta el punto o la ruta.
+    if (key == LV_KEY_BACKSPACE &&
+        (!in_text || (current_ != ScreenId::Map && lv_textarea_get_text(focused0)[0] == '\0')))
         key = LV_KEY_ESC;
     if (key == LV_KEY_ESC) {
         if (sos_overlay_ && !lv_obj_has_flag(sos_overlay_, LV_OBJ_FLAG_HIDDEN)) {

@@ -35,7 +35,6 @@ static constexpr int32_t HEAD_H = 22; // franja gris pizarra
 static constexpr int32_t BODY_H = SCREEN_H - HEAD_H;
 static constexpr int32_t MODE_W = 156, MODE_H = 62;
 static constexpr int32_t TILE_W = 77, TILE_H = 25;
-static constexpr uint32_t SLATE_DK = 0x2A353D;
 
 // Modos: nombre, pictograma y color. Sus valores están en Settings::modes (se cambian
 // manteniendo apretado el modo). Si algo se cambia a mano, ninguno calza y el modo queda
@@ -194,22 +193,15 @@ void SettingsScreen::create(App *app)
     lv_obj_remove_flag(screen, LV_OBJ_FLAG_SCROLLABLE);
     group = lv_group_create();
 
-    // --- Franja gris pizarra: Esc, 4 Ajustes (› sección)
+    // --- Franja gris pizarra: 4 Ajustes (› sección)
     lv_obj_t *h = box(screen, 0, 0, SCREEN_W, HEAD_H, col::SLATE);
-    esc_ = button(h, 4, 3, 28, 16, col::SLATE, col::SURF, nullptr);
-    lv_obj_set_style_radius(esc_, 2, 0);
-    lv_obj_set_style_bg_color(esc_, c(SLATE_DK), LV_STATE_PRESSED);
-    lv_obj_set_style_outline_color(esc_, c(col::SURF), LV_STATE_FOCUS_KEY);
-    lv_obj_center(label(esc_, &tfield_font_12b, col::SURF, "Esc"));
-    lv_obj_add_event_cb(
-        esc_, [](lv_event_t *e) { static_cast<App *>(lv_event_get_user_data(e))->back(); }, LV_EVENT_CLICKED, app);
-    lv_obj_t *sq = box(h, 37, 4, 14, 14, col::SURF);
+    lv_obj_t *sq = box(h, 6, 4, 14, 14, col::SURF);
     lv_obj_set_style_radius(sq, 2, 0);
     lv_obj_center(label(sq, &tfield_font_12b, col::SLATE, "4"));
-    lv_obj_set_pos(picto(h, &tfield_picto_settings, col::SURF), 55, 3);
+    lv_obj_set_pos(picto(h, &tfield_picto_settings, col::SURF), 24, 3);
     title_ = label(h, &tfield_font_14b, col::SURF, "");
-    lv_obj_set_pos(title_, 75, 3);
-    lv_obj_set_size(title_, SCREEN_W - 81, 16);
+    lv_obj_set_pos(title_, 44, 3);
+    lv_obj_set_size(title_, SCREEN_W - 50, 16);
     lv_label_set_long_mode(title_, LV_LABEL_LONG_MODE_DOTS);
 
     // --- Inicio de ajustes: modos y Configuración
@@ -595,7 +587,6 @@ void SettingsScreen::build_section(int sec)
 void SettingsScreen::rebuild_group(int focus_index)
 {
     lv_group_remove_all_objs(group);
-    lv_group_add_obj(group, esc_);
     lv_obj_t *first = nullptr, *want = nullptr;
     if (section_ < 0) {
         for (int i = 0; i < MODE_COUNT; i++)
@@ -719,7 +710,7 @@ void SettingsScreen::refresh_rows()
             lv_obj_update_layout(r.pill);
             right = lv_obj_get_width(r.pill);
             if (armed && r.desc) {
-                set_text(r.desc, tr("Pulsa de nuevo para confirmar \xC2\xB7 Esc cancela"));
+                set_text(r.desc, tr("Pulsa de nuevo para confirmar \xC2\xB7 Borrar cancela"));
                 set_color(r.desc, col::RED);
             }
             break;

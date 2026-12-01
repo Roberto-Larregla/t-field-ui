@@ -39,7 +39,7 @@ static constexpr int32_t MAP_W = 62;
 static constexpr int32_t SIDE_X = RIGHT_X + MAP_W + GAP, SIDE_W = SCREEN_W - GAP - SIDE_X;
 static constexpr int32_t BAND_H = 18; // franja de color con número, dibujo y nombre
 static constexpr int32_t ROW_H = 32;  // fila de chat o de equipo (2 renglones)
-static constexpr int32_t CLOCK_X = 6, CLOCK_W = 62;  // hora, y la fecha centrada debajo
+static constexpr int32_t CLOCK_X = 4, CLOCK_W = 72;  // hora (la más ancha mide 68 px), fecha debajo
 static constexpr int32_t BAR_X = 78, BAR_W = 134;    // barra de luz, centrada bajo lo que queda
 static constexpr int32_t BAR_Y = 17;     // y bajo ella, en una línea: fecha, horas y GPS (y=25)
 
@@ -115,10 +115,11 @@ void HomeScreen::create(App *app)
     clock_ = label(top, &tfield_font_24b, col::INK, "--:--");
     lv_obj_set_pos(clock_, CLOCK_X, 3);
     lv_obj_set_width(clock_, CLOCK_W);
+    lv_label_set_long_mode(clock_, LV_LABEL_LONG_MODE_CLIP); // nunca en dos renglones
     lv_obj_set_style_text_align(clock_, LV_TEXT_ALIGN_CENTER, 0);
     date_ = label(top, &tfield_font_12, col::INK2, "");
-    lv_obj_set_pos(date_, CLOCK_X - 4, 25);
-    lv_obj_set_width(date_, CLOCK_W + 8);
+    lv_obj_set_pos(date_, CLOCK_X - 2, 25);
+    lv_obj_set_width(date_, CLOCK_W + 4);
     lv_obj_set_style_text_align(date_, LV_TEXT_ALIGN_CENTER, 0);
     // columna 2: luz (o noche) que queda y, centrada debajo, la barra de la salida a la
     // puesta del sol: gris lo que pasó, ámbar lo que queda; bajo sus extremos, las horas
@@ -291,8 +292,8 @@ void HomeScreen::set_status(const Status &s)
     set_text(name_, s.short_name);
     snprintf(buf, sizeof(buf), s.gps_fix ? "GPS %u" : "GPS --", s.sats);
     set_text(gps_, buf);
-    if (s.battery > 100)
-        set_text(bat_pct_, "USB");
+    if (s.battery > 100) // 101: llena o cargando (la T-Deck no sabe si está enchufada)
+        set_text(bat_pct_, "100%");
     else if (s.battery >= 0) {
         snprintf(buf, sizeof(buf), "%d%%", s.battery);
         set_text(bat_pct_, buf);
@@ -362,7 +363,7 @@ void HomeScreen::set_team(const std::vector<TeamNode> &team)
         set_text(r.name, n.name);
         set_color(r.name, n.stale ? col::AMBER : col::INK);
         if (n.battery > 100)
-            set_text(r.pct, "USB");
+            set_text(r.pct, "100%");
         else if (n.battery >= 0) {
             snprintf(buf, sizeof(buf), "%d%%", n.battery);
             set_text(r.pct, buf);

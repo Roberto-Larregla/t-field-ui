@@ -20,7 +20,7 @@ void QuickScreen::create(App *app)
     lv_obj_remove_flag(screen, LV_OBJ_FLAG_SCROLLABLE);
     group = lv_group_create();
 
-    header_bar(screen, app, group, tr("Respuestas r\xC3\xA1pidas"));
+    header_bar(screen, tr("Respuestas r\xC3\xA1pidas"));
 
     for (int i = 0; i < 4; i++) {
         int32_t y = 34 + i * 29;
@@ -110,7 +110,7 @@ bool QuickScreen::handle_esc()
         return false; // salir
     }
     warned_ = true;
-    set_text(status_, tr("Sin guardar: Esc descarta"));
+    set_text(status_, tr("Sin guardar: Borrar descarta"));
     set_color(status_, col::RED);
     return true;
 }

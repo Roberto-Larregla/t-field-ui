@@ -184,6 +184,9 @@ void limit_bytes(lv_obj_t *ta, uint32_t max_bytes)
             const char *ins = (const char *)lv_event_get_param(e);
             if (!ins)
                 return;
+            // borrar también llega como INSERT (LV_KEY_DEL): con el cuadro lleno no hay que frenarlo
+            if ((ins[0] == LV_KEY_DEL || ins[0] == LV_KEY_BACKSPACE) && ins[1] == '\0')
+                return;
             size_t cur = std::strlen(lv_textarea_get_text(t)), add = std::strlen(ins);
             if (cur + add <= max)
                 return;

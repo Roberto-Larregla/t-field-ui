@@ -91,8 +91,8 @@ void MapScreen::create(App *app)
     lv_obj_remove_flag(screen, LV_OBJ_FLAG_SCROLLABLE);
     group = lv_group_create();
 
-    // --- Encabezado: Esc · Mapa · [capa]
-    lv_obj_t *h = header_bar(screen, app, group, tr("Mapa"));
+    // --- Encabezado: Mapa · [capa]
+    lv_obj_t *h = header_bar(screen, tr("Mapa"));
     lv_obj_t *lb = button(h, 0, 5, 150, 18, col::SURF, col::GREEN, group);
     ui::align(lb, LV_ALIGN_TOP_RIGHT, -6, 5);
     lv_obj_set_style_radius(lb, 2, 0);
@@ -1610,7 +1610,7 @@ void MapScreen::ruler_mark()
         return;
     }
     if (rpts_.size() >= RULER_MAX) {
-        toast(tr("La regla lleva 30 puntos: Esc quita el \xC3\xBAltimo"));
+        toast(tr("La regla lleva 30 puntos: Borrar quita el \xC3\xBAltimo"));
         return;
     }
     rpts_.push_back({clat_, clon_});

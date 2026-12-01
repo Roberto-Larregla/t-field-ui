@@ -557,7 +557,7 @@ APP_TEST(respuestas_esc_sin_guardar)
     th::type(" ya");
     th::key(LV_KEY_ESC);
     CHECK(app->current() == ScreenId::QuickReplies); // avisa antes de perder lo escrito
-    CHECK(th::visible_text("Esc descarta"));
+    CHECK(th::visible_text("Borrar descarta"));
     th::key(LV_KEY_ESC);
     CHECK(app->current() == ScreenId::Home);
     CHECK_EQ(app->quick().text[0], std::string("OK, recibido"));
@@ -630,11 +630,11 @@ APP_TEST(ajustes_modos)
 {
     app->show(ScreenId::Settings);
     lv_group_t *g = app->settings_screen.group;
-    // Esc, 4 modos, 8 secciones; el foco parte en Configuración › Pantalla
-    CHECK_EQ((int)lv_group_get_obj_count(g), 13);
+    // 4 modos, 8 secciones; el foco parte en Configuración › Pantalla
+    CHECK_EQ((int)lv_group_get_obj_count(g), 12);
     CHECK(th::visible_text("personalizado")); // los ajustes de fábrica no calzan con ningún modo
     // Ahorro: brillo 40 %, pantalla 30 s, teclado apagado, posición cada 15 min (antes si me muevo), ruta 30 s
-    lv_obj_send_event(lv_group_get_obj_by_index(g, 2), LV_EVENT_CLICKED, nullptr);
+    lv_obj_send_event(lv_group_get_obj_by_index(g, 1), LV_EVENT_CLICKED, nullptr);
     th::tick(30);
     const Settings &s = app->settings();
     CHECK_EQ((int)s.brightness, 40);
@@ -647,7 +647,7 @@ APP_TEST(ajustes_modos)
     CHECK(th::visible_text("en uso: Ahorro"));
     CHECK(!th::visible_text("personalizado"));
     // Campamento: sin "antes si me muevo"
-    lv_obj_send_event(lv_group_get_obj_by_index(app->settings_screen.group, 4), LV_EVENT_CLICKED, nullptr);
+    lv_obj_send_event(lv_group_get_obj_by_index(app->settings_screen.group, 3), LV_EVENT_CLICKED, nullptr);
     th::tick(30);
     CHECK_EQ((int)app->settings().pos_every_s, 1800);
     CHECK(!app->settings().pos_smart);
@@ -660,7 +660,7 @@ APP_TEST(ajustes_modos)
     CHECK_EQ(app->settings_screen.section(), -1);
     CHECK(th::visible_text("personalizado"));
     // Noche: tema oscuro (rehace la interfaz)
-    lv_obj_send_event(lv_group_get_obj_by_index(app->settings_screen.group, 3), LV_EVENT_CLICKED, nullptr);
+    lv_obj_send_event(lv_group_get_obj_by_index(app->settings_screen.group, 2), LV_EVENT_CLICKED, nullptr);
     th::tick(60);
     CHECK_EQ((int)app->settings().theme, 1);
     CHECK_EQ((int)app->settings().brightness, 20);
@@ -674,14 +674,14 @@ APP_TEST(ajustes_configurar_modo)
 {
     app->show(ScreenId::Settings);
     // mantener apretado Ahorro (con la bola) abre su página, sin usarlo
-    lv_group_focus_obj(lv_group_get_obj_by_index(app->settings_screen.group, 2));
+    lv_group_focus_obj(lv_group_get_obj_by_index(app->settings_screen.group, 1));
     th::ball_press(700);
     CHECK_EQ(app->settings_screen.section(), SettingsScreen::S_MODE0 + 1);
     CHECK_EQ((int)app->settings().brightness, 70); // no se aplicó
     CHECK(th::visible_text("Modo Ahorro"));
     // no está en uso: cambiar su brillo no toca los ajustes
     lv_group_t *g = app->settings_screen.group;
-    lv_group_focus_obj(lv_group_get_obj_by_index(g, 1)); // Brillo
+    lv_group_focus_obj(lv_group_get_obj_by_index(g, 0)); // Brillo
     th::key(LV_KEY_RIGHT);
     CHECK_EQ((int)app->settings().modes[1].brightness, 60);
     CHECK_EQ((int)app->settings().brightness, 70);
@@ -694,7 +694,7 @@ APP_TEST(ajustes_configurar_modo)
     CHECK_EQ((int)app->settings().pos_every_s, 900);
     CHECK(th::visible_text("En uso: cada cambio se aplica de inmediato"));
     // en uso: cada cambio se aplica también a los ajustes
-    lv_group_focus_obj(lv_group_get_obj_by_index(app->settings_screen.group, 1));
+    lv_group_focus_obj(lv_group_get_obj_by_index(app->settings_screen.group, 0));
     th::key(LV_KEY_RIGHT);
     CHECK_EQ((int)app->settings().modes[1].brightness, 80);
     CHECK_EQ((int)app->settings().brightness, 80);
@@ -721,7 +721,7 @@ APP_TEST(ajustes_radio_confirmar)
     app->show(ScreenId::Settings);
     app->show_settings_section(SettingsScreen::S_RADIO);
     lv_group_t *g = app->settings_screen.group;
-    lv_obj_t *preset = lv_group_get_obj_by_index(g, 2);
+    lv_obj_t *preset = lv_group_get_obj_by_index(g, 1);
     lv_obj_send_event(preset, LV_EVENT_CLICKED, nullptr);
     th::tick(20);
     CHECK_EQ((int)app->settings().preset, 0); // pendiente, no aplicado
@@ -736,7 +736,7 @@ APP_TEST(ajustes_radio_confirmar)
     CHECK_EQ((int)app->settings().preset, 1);
     // salir con un cambio pendiente lo descarta
     app->show_settings_section(SettingsScreen::S_RADIO);
-    lv_obj_send_event(lv_group_get_obj_by_index(app->settings_screen.group, 3), LV_EVENT_CLICKED, nullptr);
+    lv_obj_send_event(lv_group_get_obj_by_index(app->settings_screen.group, 2), LV_EVENT_CLICKED, nullptr);
     th::key(LV_KEY_ESC);
     CHECK_EQ((int)app->settings().hops, 3);
 }

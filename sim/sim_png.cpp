@@ -159,7 +159,7 @@ int main(int argc, char **argv)
     app.show(tfield::ScreenId::Home);
     app.show(tfield::ScreenId::Team);
     render(out + "/equipo.raw");
-    click(lv_group_get_obj_by_index(app.team_screen.group, 2)); // Toda la red
+    click(lv_group_get_obj_by_index(app.team_screen.group, 1)); // Toda la red
     render(out + "/equipo_red.raw");
     { // más abajo en la lista (la bola sobre una ficha lejana): "5–8 de 6"
         lv_group_t *g = app.team_screen.group;

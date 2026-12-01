@@ -118,7 +118,7 @@ class MessagesScreen {
     void trim_bubbles(size_t keep);
     size_t bubble_count() const;
     std::vector<std::pair<lv_obj_t *, lv_obj_t *>> bubble_btns_; // (burbuja, botón dentro)
-    lv_obj_t *esc_ = nullptr, *more_btn_ = nullptr, *del_btn_ = nullptr, *del_lbl_ = nullptr;
+    lv_obj_t *more_btn_ = nullptr, *del_btn_ = nullptr, *del_lbl_ = nullptr;
     bool del_armed_ = false;
     uint32_t del_armed_at_ = 0;
     void disarm_delete();
@@ -190,7 +190,7 @@ class TeamScreen {
     uint32_t note_color_ = 0;
     lv_timer_t *note_timer_ = nullptr, *ask_timer_ = nullptr;
     // ficha
-    lv_obj_t *detail_ = nullptr, *d_band_ = nullptr, *d_esc_ = nullptr, *d_name_ = nullptr, *d_role_ = nullptr,
+    lv_obj_t *detail_ = nullptr, *d_band_ = nullptr, *d_name_ = nullptr, *d_role_ = nullptr,
              *d_status_ = nullptr;
     lv_obj_t *d_big_ = nullptr, *d_arrow_ = nullptr, *d_dist_ = nullptr, *d_dist_unit_ = nullptr, *d_bear_ = nullptr;
     lv_obj_t *d_tile_[4]{}, *d_tlbl_[4]{}, *d_tval_[4]{};
@@ -262,7 +262,7 @@ class SettingsScreen {
 
     App *app_ = nullptr;
     int section_ = -1;
-    lv_obj_t *esc_ = nullptr, *title_ = nullptr, *grid_ = nullptr, *page_ = nullptr;
+    lv_obj_t *title_ = nullptr, *grid_ = nullptr, *page_ = nullptr;
     lv_obj_t *tiles_[S_COUNT]{};
     lv_obj_t *modes_[MODE_COUNT]{}, *mode_img_[MODE_COUNT]{}, *mode_name_[MODE_COUNT]{}, *mode_on_[MODE_COUNT]{},
              *mode_l1_[MODE_COUNT]{}, *mode_l2_[MODE_COUNT]{}, *mode_state_ = nullptr;
@@ -553,6 +553,6 @@ class App {
 };
 
 // Barra superior compartida por las pantallas secundarias (Esc + título).
-lv_obj_t *header_bar(lv_obj_t *scr, App *app, lv_group_t *g, const char *title);
+lv_obj_t *header_bar(lv_obj_t *scr, const char *title);
 
 } // namespace tfield

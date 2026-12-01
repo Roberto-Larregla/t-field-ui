@@ -46,19 +46,13 @@ static lv_obj_t *picto(lv_obj_t *parent, const lv_image_dsc_t *src, uint32_t col
     return img;
 }
 
-lv_obj_t *header_bar(lv_obj_t *scr, App *app, lv_group_t *g, const char *title)
+// Sin botón Esc en pantalla: se vuelve con Borrar (el teclado de la T-Deck no tiene Esc)
+lv_obj_t *header_bar(lv_obj_t *scr, const char *title)
 {
     lv_obj_t *h = box(scr, 0, 0, SCREEN_W, HEAD_H, col::SURF);
     border(h, col::INK, 1, LV_BORDER_SIDE_BOTTOM);
-    lv_obj_t *esc = button(h, 6, 5, 28, 18, col::SURF, col::INK, g);
-    lv_obj_set_style_radius(esc, 2, 0);
-    lv_obj_set_style_bg_color(esc, c(col::BG), LV_STATE_PRESSED);
-    lv_obj_t *el = label(esc, &tfield_font_12b, col::INK, "Esc");
-    lv_obj_center(el);
-    lv_obj_add_event_cb(
-        esc, [](lv_event_t *e) { static_cast<App *>(lv_event_get_user_data(e))->back(); }, LV_EVENT_CLICKED, app);
     lv_obj_t *t = label(h, &tfield_font_14b, col::INK, title);
-    lv_obj_set_pos(t, 42, 5);
+    lv_obj_set_pos(t, 6, 5);
     return h;
 }
 
@@ -72,21 +66,14 @@ void MessagesScreen::create(App *app)
     lv_obj_remove_flag(screen, LV_OBJ_FLAG_SCROLLABLE);
     group = lv_group_create();
 
-    // --- Franja azul: Esc, 1 Mensajes, batería y hora
+    // --- Franja azul: 1 Mensajes, batería y hora
     lv_obj_t *h = box(screen, 0, 0, SCREEN_W, BAND_H, col::BLUE);
-    esc_ = button(h, 4, 3, 28, 16, col::BLUE, col::SURF, nullptr);
-    lv_obj_set_style_radius(esc_, 2, 0);
-    lv_obj_set_style_bg_color(esc_, c(col::BLUE_DK), LV_STATE_PRESSED);
-    lv_obj_set_style_outline_color(esc_, c(col::SURF), LV_STATE_FOCUS_KEY);
-    lv_obj_center(label(esc_, &tfield_font_12b, col::SURF, "Esc"));
-    lv_obj_add_event_cb(
-        esc_, [](lv_event_t *e) { static_cast<App *>(lv_event_get_user_data(e))->back(); }, LV_EVENT_CLICKED, app);
-    lv_obj_t *sq = box(h, 37, 4, 14, 14, col::SURF);
+    lv_obj_t *sq = box(h, 6, 4, 14, 14, col::SURF);
     lv_obj_set_style_radius(sq, 2, 0);
     lv_obj_center(label(sq, &tfield_font_12b, col::BLUE, "1"));
-    lv_obj_set_pos(picto(h, &tfield_picto_mail, col::SURF), 55, 4);
+    lv_obj_set_pos(picto(h, &tfield_picto_mail, col::SURF), 24, 4);
     lv_obj_t *t = label(h, &tfield_font_14b, col::SURF, tr("Mensajes"));
-    lv_obj_set_pos(t, 73, 3);
+    lv_obj_set_pos(t, 42, 3);
     time_ = label(h, &tfield_font_12b, col::SURF, "");
     ui::align(time_, LV_ALIGN_RIGHT_MID, -6, 0);
     pct_ = label(h, &tfield_font_12, col::SURF, "");
@@ -236,7 +223,7 @@ void MessagesScreen::disarm_delete()
 
 void MessagesScreen::rebuild_focus()
 {
-    std::vector<lv_obj_t *> objs{esc_};
+    std::vector<lv_obj_t *> objs;
     for (auto &r : rows_)
         objs.push_back(r.row);
     if (!current.empty())
@@ -272,10 +259,13 @@ void MessagesScreen::focus_input()
 void MessagesScreen::set_status(const Status &s)
 {
     char buf[16];
-    snprintf(buf, sizeof(buf), "%02u:%02u", s.hour, s.minute);
+    if (s.epoch)
+        snprintf(buf, sizeof(buf), "%02u:%02u", s.hour, s.minute);
+    else
+        snprintf(buf, sizeof(buf), "--:--");
     set_text(time_, buf);
-    if (s.battery > 100)
-        set_text(pct_, "USB");
+    if (s.battery > 100) // 101: Meshtastic no distingue "llena" de "cargando" en la T-Deck
+        set_text(pct_, "100%");
     else if (s.battery >= 0) {
         snprintf(buf, sizeof(buf), "%d%%", s.battery);
         set_text(pct_, buf);
