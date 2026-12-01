@@ -375,12 +375,18 @@ void MapScreen::create(App *app)
                 s->open_dialog(DLG_ROUTE);
             } else if (s->app_->track().pts.size() >= 2) {
                 s->open_dialog(DLG_ROUTE, 2); // hay una ruta sin guardar (p. ej. recuperada): primero decidir
+            } else if (!s->rec_armed_) {
+                s->arm_record(true); // primer toque: "¿Grabar?"; el segundo empieza
             } else {
+                s->arm_record(false);
                 s->app_->start_recording();
                 s->toast(tr("Grabando ruta"));
             }
         },
         LV_EVENT_CLICKED, this);
+    lv_obj_add_event_cb(
+        btn_rec_, [](lv_event_t *e) { static_cast<MapScreen *>(lv_event_get_user_data(e))->arm_record(false); },
+        LV_EVENT_DEFOCUSED, this);
     btn_mark_ = tool_button(tool, 1, tr("Marcar"), tr("punto aqu\xC3\xAD"), nullptr, nullptr, group);
     lv_obj_add_event_cb(
         btn_mark_, [](lv_event_t *e) {
@@ -1543,15 +1549,59 @@ void MapScreen::update_strip()
     show(strip_, true);
 }
 
+// Grabar: el primer toque pregunta ("¿Grabar?") por 4 s; el segundo empieza la ruta
+void MapScreen::arm_record(bool on)
+{
+    if (rec_armed_ == on)
+        return;
+    rec_armed_ = on;
+    if (rec_timer_) {
+        lv_timer_delete(rec_timer_);
+        rec_timer_ = nullptr;
+    }
+    if (on) {
+        rec_timer_ = lv_timer_create(
+            [](lv_timer_t *t) {
+                auto *s = static_cast<MapScreen *>(lv_timer_get_user_data(t));
+                s->rec_timer_ = nullptr; // se borra solo (una vez)
+                s->arm_record(false);
+            },
+            4000, this);
+        lv_timer_set_repeat_count(rec_timer_, 1);
+    }
+    update_toolbar();
+}
+
 void MapScreen::update_toolbar()
 {
     if (!btn_rec_)
         return;
     char buf[48];
-    snprintf(buf, sizeof(buf), wps().size() == 1 ? tr("1 guardado") : tr("%u guardados"), (unsigned)wps().size());
+    bool sd = app_->sd();
+    if (sd)
+        snprintf(buf, sizeof(buf), wps().size() == 1 ? tr("1 guardado") : tr("%u guardados"), (unsigned)wps().size());
+    else // sin tarjeta SD: se borran al apagar
+        snprintf(buf, sizeof(buf), tr("%u en memoria"), (unsigned)wps().size());
     set_text(pts_l2_, buf);
-    snprintf(buf, sizeof(buf), saved().size() == 1 ? tr("1 guardada") : tr("%u guardadas"), (unsigned)saved().size());
+    if (sd)
+        snprintf(buf, sizeof(buf), saved().size() == 1 ? tr("1 guardada") : tr("%u guardadas"), (unsigned)saved().size());
+    else
+        snprintf(buf, sizeof(buf), "%s", tr("sin tarjeta SD"));
     set_text(routes_l2_, buf);
+    set_bg(btn_rec_, rec_armed_ ? col::RED : col::SURF);
+    if (rec_armed_ && !track().recording) {
+        set_text(rec_l1_, tr("\xC2\xBFGrabar?"));
+        set_text(rec_l2_, tr("toca otra vez"));
+        set_color(rec_l1_, col::SURF);
+        set_color(rec_l2_, col::SURF);
+        show(rec_dot_, false);
+        ui::align(rec_l1_, LV_ALIGN_TOP_MID, 0, 1);
+        ui::align(rec_l2_, LV_ALIGN_TOP_MID, 0, 14);
+        ui::align(pts_l2_, LV_ALIGN_TOP_MID, 0, 14);
+        ui::align(routes_l2_, LV_ALIGN_TOP_MID, 0, 14);
+        return;
+    }
+    set_color(rec_l2_, col::INK2);
     if (track().recording) {
         set_text(rec_l1_, tr("Grabando"));
         snprintf(buf, sizeof(buf), "%s \xC2\xB7 %u:%02u", format_distance(track().distance_m).c_str(), track().duration_s / 3600,
@@ -2233,10 +2283,12 @@ void MapScreen::build_dialog()
     lv_obj_set_size(dlg_info_, SCREEN_W - 12, 14);
     lv_label_set_long_mode(dlg_info_, LV_LABEL_LONG_MODE_DOTS);
 
-    lv_obj_set_pos(label(dlg_, &tfield_font_12b, col::INK, tr("Nombre")), 6, 44);
+    dlg_name_lbl_ = label(dlg_, &tfield_font_12b, col::INK, tr("Nombre"));
+    lv_obj_set_pos(dlg_name_lbl_, 6, 44);
     dlg_name_ = dlg_textarea(dlg_, 6, 58, SCREEN_W - 12, 24, true, 24);
     limit_bytes(dlg_name_, WP_NAME_MAX_BYTES); // lo que cabe en un waypoint de Meshtastic
-    lv_obj_set_pos(label(dlg_, &tfield_font_12b, col::INK, tr("Nota")), 6, 88);
+    dlg_note_lbl_ = label(dlg_, &tfield_font_12b, col::INK, tr("Nota"));
+    lv_obj_set_pos(dlg_note_lbl_, 6, 88);
     dlg_note_ = dlg_textarea(dlg_, 6, 102, SCREEN_W - 12, 48, false, 140);
     limit_bytes(dlg_note_, WP_NOTE_MAX_BYTES);
     lv_textarea_set_placeholder_text(dlg_note_, tr("Opcional"));
@@ -2249,6 +2301,14 @@ void MapScreen::build_dialog()
                 s->update_dialog_hint();
         },
         LV_EVENT_ALL, this);
+
+    dlg_nosd_ = label(dlg_, &tfield_font_14, col::INK,
+                      tr("Sin tarjeta SD no se puede guardar. La ruta queda en el mapa hasta que la "
+                         "deseches o apagues la T-Deck."));
+    lv_obj_set_pos(dlg_nosd_, 6, 48);
+    lv_obj_set_width(dlg_nosd_, SCREEN_W - 12);
+    lv_label_set_long_mode(dlg_nosd_, LV_LABEL_LONG_MODE_WRAP);
+    show(dlg_nosd_, false);
 
     dlg_hint_ = label(dlg_, &tfield_font_12, col::INK2, "");
     lv_obj_set_pos(dlg_hint_, 6, 156);
@@ -2313,7 +2373,7 @@ void MapScreen::open_dialog(DlgKind kind, uint32_t id)
         set_text(dlg_info_, buf);
         lv_textarea_set_text(dlg_name_, draft_.name.c_str());
         lv_textarea_set_text(dlg_note_, "");
-        set_dialog_buttons(tr("Cancelar"), tr("Compartir"), "", tr("Guardar"));
+        set_dialog_buttons(tr("Cancelar"), tr("Compartir"), "", app_->sd() ? tr("Guardar") : tr("Listo"));
     } else if (kind == DLG_EDIT_POINT) {
         const Waypoint *w = nullptr;
         for (auto &x : app_->waypoints())
@@ -2333,7 +2393,7 @@ void MapScreen::open_dialog(DlgKind kind, uint32_t id)
         set_text(dlg_info_, info);
         lv_textarea_set_text(dlg_name_, draft_.name.c_str());
         lv_textarea_set_text(dlg_note_, draft_.note.c_str());
-        set_dialog_buttons(tr("Borrar"), tr("Compartir"), "", tr("Guardar"));
+        set_dialog_buttons(tr("Borrar"), tr("Compartir"), "", app_->sd() ? tr("Guardar") : tr("Listo"));
     } else if (kind == DLG_ROUTE) {
         const Track &t = app_->track();
         snprintf(buf, sizeof(buf), tr("%s \xC2\xB7 %s \xC2\xB7 +%d m \xC2\xB7 %u puntos"), format_distance(t.distance_m).c_str(),
@@ -2344,7 +2404,10 @@ void MapScreen::open_dialog(DlgKind kind, uint32_t id)
         set_text(dlg_info_, empty ? std::string(tr("Sin recorrido todav\xC3\xAD" "a (falta posici\xC3\xB3n GPS o moverse)")) : std::string(buf));
         lv_textarea_set_text(dlg_name_, app_->next_track_name().c_str());
         lv_textarea_set_text(dlg_note_, "");
-        set_dialog_buttons(tr("Desechar"), tr("Seguir grabando"), "", empty ? "" : tr("Guardar"));
+        if (app_->sd())
+            set_dialog_buttons(tr("Desechar"), tr("Seguir grabando"), "", empty ? "" : tr("Guardar"));
+        else // sin tarjeta no se ofrece guardar: Cerrar la deja detenida en el mapa
+            set_dialog_buttons(tr("Desechar"), tr("Seguir grabando"), "", empty ? "" : tr("Cerrar"));
     } else if (kind == DLG_EDIT_ROUTE) {
         const SavedTrack *t = nullptr;
         for (auto &x : saved())
@@ -2367,17 +2430,23 @@ void MapScreen::open_dialog(DlgKind kind, uint32_t id)
         lv_textarea_set_text(dlg_note_, t->note.c_str());
         set_dialog_buttons(tr("Borrar"), shown_route_ == id ? tr("Ocultar") : tr("Mostrar"), "", tr("Guardar"));
     }
+    bool fields = !(kind == DLG_ROUTE && !app_->sd()); // nombre y nota: solo si se puede guardar
+    for (lv_obj_t *o : {dlg_name_lbl_, dlg_name_, dlg_note_lbl_, dlg_note_})
+        show(o, fields);
+    show(dlg_nosd_, !fields);
     update_dialog_hint();
     show(dlg_, true);
     lv_obj_move_foreground(dlg_);
-    lv_group_focus_obj(dlg_name_);
+    lv_group_focus_obj(fields ? dlg_name_ : dlg_btn_[1]);
     app_->refresh_input_group();
 }
 
 void MapScreen::update_dialog_hint()
 {
     std::string name = lv_textarea_get_text(dlg_name_);
-    if (dlg_kind_ == DLG_ROUTE || dlg_kind_ == DLG_EDIT_ROUTE)
+    if (!app_->sd())
+        set_text(dlg_hint_, dlg_kind_ == DLG_ROUTE ? "" : tr("Sin tarjeta SD: los puntos se borran al apagar"));
+    else if (dlg_kind_ == DLG_ROUTE || dlg_kind_ == DLG_EDIT_ROUTE)
         set_text(dlg_hint_, tr("Archivo en la tarjeta SD: /tfield/rutas/") + safe_filename(name) + tr(".gpx"));
     else if (dlg_kind_ != DLG_NONE)
         set_text(dlg_hint_, tr("Se guardan en la tarjeta SD: /tfield/puntos.gpx"));
@@ -2418,7 +2487,7 @@ void MapScreen::dialog_action(int which)
         if (which == 1)
             open_share(draft_.id, true); // elegir a quién
         else
-            toast(tr("Punto ") + draft_.name + tr(" guardado"));
+            toast(tr("Punto ") + draft_.name + (app_->sd() ? tr(" guardado") : tr(" en memoria")));
         return;
 
     case DLG_EDIT_POINT:
@@ -2439,7 +2508,7 @@ void MapScreen::dialog_action(int which)
             open_share(draft_.id, false);
         } else {
             close_dialog();
-            toast(tr("Cambios guardados"));
+            toast(app_->sd() ? tr("Cambios guardados") : tr("Punto actualizado"));
         }
         return;
 
@@ -2455,6 +2524,8 @@ void MapScreen::dialog_action(int which)
             toast(tr("Ruta desechada"));
         } else if (which == 1) {
             app_->resume_recording();
+            close_dialog();
+        } else if (!app_->sd()) { // Cerrar: detenida, en el mapa hasta desecharla o apagar
             close_dialog();
         } else {
             std::string file = app_->save_track(name.empty() ? app_->next_track_name() : name, note);
@@ -2696,6 +2767,10 @@ void MapScreen::close_share(bool sent)
 
 bool MapScreen::handle_esc()
 {
+    if (rec_armed_) { // "¿Grabar?" se cancela
+        arm_record(false);
+        return true;
+    }
     if (share_open_) {
         close_share(false);
         return true;

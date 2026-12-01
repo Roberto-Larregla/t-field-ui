@@ -182,3 +182,105 @@ APP_TEST(sin_hora_muestra_guiones)
     th::tick(20);
     CHECK(find_label(lv_screen_active(), "--:--") != nullptr);
 }
+
+// Grabar pide un segundo toque: un toque suelto no empieza una ruta (en la T-Deck apareció
+// "Grabando" sin querer). La pregunta se va sola a los 4 s, o con Borrar.
+APP_TEST(grabar_pide_dos_toques)
+{
+    app->stop_recording();
+    app->discard_track();
+    app->show(ScreenId::Map);
+    th::tick(50);
+    th::tap(40, 226);
+    CHECK(!app->track().recording);
+    CHECK(th::visible_text("toca otra vez"));
+    th::tick(4200);
+    CHECK(!th::visible_text("toca otra vez"));
+    th::tap(40, 226);
+    CHECK(!app->track().recording);
+    th::kb(LV_KEY_BACKSPACE); // cancela la pregunta, sigue en el mapa
+    CHECK(app->current() == ScreenId::Map);
+    CHECK(!th::visible_text("toca otra vez"));
+    th::tap(40, 226);
+    th::tap(40, 226);
+    CHECK(app->track().recording);
+}
+
+// Sin tarjeta SD no se ofrece guardar: la ruta se cierra y queda en el mapa, los puntos quedan
+// en memoria, y nada intenta escribir en la tarjeta (cada intento detenía la pantalla)
+APP_TEST(sin_tarjeta_no_se_ofrece_guardar)
+{
+    app->set_sd(false);
+    th::rec.files.clear();
+    th::rec.appends.clear();
+    app->stop_recording();
+    app->discard_track();
+    app->show(ScreenId::Map);
+    th::tick(50);
+    CHECK(th::visible_text("en memoria"));
+    CHECK(th::visible_text("sin tarjeta SD"));
+    // ruta: grabar, unos puntos, detener
+    th::tap(40, 226);
+    th::tap(40, 226);
+    CHECK(app->track().recording);
+    for (int i = 0; i < 20; i++) {
+        TrackPoint p{-33.64 + i * 0.0003, -70.35, 1500.0f + i, 1796000000u + (uint32_t)i * 10};
+        app->add_track_point(p);
+    }
+    th::tap(40, 226);
+    CHECK(!app->track().recording);
+    CHECK(th::visible_text("Ruta detenida"));
+    CHECK(th::visible_text("Sin tarjeta SD no se puede guardar"));
+    CHECK(!th::visible_text("Guardar"));
+    CHECK(!th::visible_text("Nombre"));
+    CHECK(th::visible_text("Cerrar"));
+    lv_obj_t *close = nullptr;
+    for (uint32_t i = 0; i < lv_group_get_obj_count(app->active_group()); i++) {
+        lv_obj_t *o = lv_group_get_obj_by_index(app->active_group(), i);
+        if (!lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN) && lv_obj_get_child_count(o) &&
+            lv_obj_check_type(lv_obj_get_child(o, 0), &lv_label_class) &&
+            std::strcmp(lv_label_get_text(lv_obj_get_child(o, 0)), "Cerrar") == 0)
+            close = o;
+    }
+    CHECK(close != nullptr);
+    if (close)
+        lv_obj_send_event(close, LV_EVENT_CLICKED, nullptr);
+    th::tick(30);
+    CHECK(!app->track().recording);
+    CHECK(app->track().pts.size() >= 20); // sigue en el mapa
+    CHECK(th::visible_text("sin guardar"));
+    // punto: "Listo" en vez de "Guardar", y el aviso
+    th::tap(120, 226);
+    CHECK(th::visible_text("Listo"));
+    CHECK(th::visible_text("los puntos se borran al apagar"));
+    size_t before = app->waypoints().size();
+    lv_obj_t *done = nullptr;
+    for (uint32_t i = 0; i < lv_group_get_obj_count(app->active_group()); i++) {
+        lv_obj_t *o = lv_group_get_obj_by_index(app->active_group(), i);
+        if (!lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN) && lv_obj_get_child_count(o) &&
+            lv_obj_check_type(lv_obj_get_child(o, 0), &lv_label_class) &&
+            std::strcmp(lv_label_get_text(lv_obj_get_child(o, 0)), "Listo") == 0)
+            done = o;
+    }
+    CHECK(done != nullptr);
+    if (done)
+        lv_obj_send_event(done, LV_EVENT_CLICKED, nullptr);
+    th::tick(30);
+    CHECK_EQ(app->waypoints().size(), before + 1);
+    CHECK(th::rec.files.empty());   // nada escrito en la tarjeta
+    CHECK(th::rec.appends.empty()); // ni respaldos de la ruta
+}
+
+// Los textos nuevos tienen su traducción al inglés
+TEST(textos_sin_tarjeta_traducidos)
+{
+    const char *es[] = {"%u en memoria", "sin tarjeta SD", "\xC2\xBFGrabar?", "toca otra vez", "Listo",
+                        "Sin tarjeta SD: los puntos se borran al apagar", " en memoria", "Punto actualizado",
+                        "Sin tarjeta SD no se puede guardar. La ruta queda en el mapa hasta que la "
+                        "deseches o apagues la T-Deck."};
+    Lang prev = g_lang;
+    g_lang = Lang::En;
+    for (const char *s : es)
+        CHECK(std::strcmp(tr(s), s) != 0);
+    g_lang = prev;
+}

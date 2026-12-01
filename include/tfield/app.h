@@ -444,6 +444,10 @@ class App {
     void refresh_input_group();
     const Track &track() const { return track_; }
     const Position &position() const { return position_; }
+    // Tarjeta SD: el adaptador dice al arrancar si hay una (no se busca después: buscarla
+    // detiene la pantalla 1-2 s). Sin tarjeta no se ofrece guardar rutas ni puntos.
+    void set_sd(bool ok);
+    bool sd() const { return sd_; }
 
     // Teclado físico: atajos que no dependen del objeto enfocado.
     // Devuelve true si la tecla se consumió aquí.
@@ -541,6 +545,7 @@ class App {
     void keep_chat(uint32_t num, bool keep);
     void save_settings_soon();      // los ajustes se guardan 2 s después del último cambio
     bool recovered_ = false;
+    bool sd_ = true;
     void flush_backup();
     lv_timer_t *sos_timer_ = nullptr;
     lv_group_t *sos_group_ = nullptr;

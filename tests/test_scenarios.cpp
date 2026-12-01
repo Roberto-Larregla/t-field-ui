@@ -504,7 +504,11 @@ APP_TEST(mapa_sin_gps_y_rutas)
     app->stop_recording();
     app->show(ScreenId::Home);
     app->show(ScreenId::Map);
-    th::tap(40, 226); // Grabar → graba; otra vez → detiene y pregunta
+    th::tap(40, 226); // Grabar → "¿Grabar?"; otra vez → graba; otra vez → detiene y pregunta
+    CHECK(!app->track().recording);
+    CHECK(th::visible_text("toca otra vez"));
+    th::tap(40, 226);
+    CHECK(app->track().recording);
     th::tap(40, 226);
     CHECK(th::visible_text("Ruta detenida"));
     CHECK(th::visible_text("Desechar"));

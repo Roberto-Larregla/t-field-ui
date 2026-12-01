@@ -450,8 +450,18 @@ void App::refresh_input_group()
 
 // La ruta en curso vive en memoria: si la batería se acaba, se perdería. Se respalda en la
 // tarjeta SD de a poco (agregando al final, sin reescribir), y al arrancar se recupera.
+void App::set_sd(bool ok)
+{
+    sd_ = ok;
+    map_screen.set_track(track_); // la barra dice "en memoria" en vez de "guardados"
+}
+
 void App::flush_backup()
 {
+    if (!sd_) { // sin tarjeta no hay dónde respaldar: ni intentarlo
+        backup_buf_.clear();
+        return;
+    }
     if (backup_buf_.empty())
         return;
     if (on_append_file && on_append_file(TRACK_BACKUP, backup_buf_))
@@ -514,7 +524,7 @@ void App::start_recording()
     dist_acc_ = gain_acc_ = 0;
     alt_ref_ = (float)position_.alt;
     backup_buf_.clear();
-    if (on_save_file)
+    if (on_save_file && sd_)
         on_save_file(TRACK_BACKUP, tr("# T-Field UI \xC2\xB7 ruta en curso (lat,lon,alt,epoch)\n"));
     if (position_.valid) {
         track_.pts.push_back({position_.lat, position_.lon, (float)position_.alt, status_.epoch});
@@ -852,6 +862,8 @@ Waypoint App::draft_point() const
 bool App::export_waypoints()
 {
     map_screen.set_waypoints(waypoints_);
+    if (!sd_)
+        return true; // sin tarjeta: en memoria hasta apagar (el diálogo lo dice)
     if (on_save_file && !on_save_file(WAYPOINTS_FILE, gpx_waypoints(waypoints_))) {
         map_screen.toast(tr("No se pudo escribir en la tarjeta SD: puntos sin guardar"));
         return false;
