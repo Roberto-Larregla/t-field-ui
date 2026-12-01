@@ -49,7 +49,7 @@ def put_screen(banner_path, screen_png):
 es_dir, en_dir = sys.argv[1], sys.argv[2]
 put_screen("docs/img/banner-es.jpg", f"{es_dir}/inicio.png")
 en = put_screen("docs/img/banner-en.jpg", f"{en_dir}/inicio.png")
-social = Image.new("RGB", (1280, 640), (241, 245, 253))
+social = Image.new("RGB", (1280, 640), (246, 240, 230))  # fondo arena del banner (tema Atacama)
 social.paste(en.resize((1280, 480), Image.LANCZOS), (0, 80))
 social.save("docs/img/social-preview.png", optimize=True)
 print("docs/img/banner-es.jpg docs/img/banner-en.jpg docs/img/social-preview.png")
