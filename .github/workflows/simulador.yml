@@ -1,0 +1,38 @@
+# Compila el simulador web (sim/web) con Emscripten y deja index.html y tfield_web.js en la
+# rama "simulador": se abren tal cual en un navegador o se publican en una página.
+name: Simulador web
+
+on:
+  push:
+    branches: [main]
+    paths: ["src/**", "include/**", "fonts/**", "sim/**", "CMakeLists.txt", ".github/workflows/simulador.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write # solo para escribir la rama "simulador"
+
+jobs:
+  web:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: mymindstorm/setup-emsdk@v14
+
+      - name: Compilar tfield_web.js
+        run: |
+          emcmake cmake -S . -B build-web -DCMAKE_BUILD_TYPE=Release
+          cmake --build build-web -j4 --target tfield_web
+
+      - name: Rama simulador
+        run: |
+          mkdir out
+          cp sim/web/index.html build-web/tfield_web.js out/
+          cd out
+          git init -q -b simulador
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add .
+          git commit -q -m "Simulador web de ${GITHUB_SHA::7}"
+          git push -q -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" simulador
