@@ -1,7 +1,8 @@
 # Builds the Meshtastic firmware for the T-Deck with T-Field UI: this version of the
 # interface, through the device-ui fork that adapts it. The .bin files are kept as an
-# artifact of the run (Actions › Firmware › the run › Artifacts). A vX.Y tag also publishes
-# the release in Releases, with the .factory.bin and the notes in docs/releases/vX.Y.md.
+# artifact of the run (Actions › Firmware › the run › Artifacts). A vX.Y tag, or running it by
+# hand with "release" set to vX.Y, also publishes the release in Releases (creating the tag),
+# with the .factory.bin and the notes in docs/releases/vX.Y.md.
 name: Firmware
 
 on:
@@ -10,6 +11,11 @@ on:
     paths: ["src/**", "include/**", "fonts/**", "library.json", ".github/workflows/firmware.yml"]
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      release:
+        description: "Publish this build in Releases as this version (vX.Y); empty: just build"
+        required: false
+        default: ""
 
 permissions:
   contents: write # only to publish a release from a vX.Y tag
@@ -75,14 +81,15 @@ jobs:
             firmware/.pio/build/t-deck-tft/*.elf
           if-no-files-found: error
 
-      - name: Release (vX.Y tags)
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Release (vX.Y)
+        if: startsWith(github.ref, 'refs/tags/v') || inputs.release != ''
         env:
           GH_TOKEN: ${{ github.token }}
+          REL: ${{ inputs.release || github.ref_name }}
         run: |
-          name="t-field-ui-${GITHUB_REF_NAME}-t-deck.factory.bin"
+          name="t-field-ui-${REL}-t-deck.factory.bin"
           cp "$(ls firmware/.pio/build/t-deck-tft/*.factory.bin | head -n 1)" "$name"
-          notes="t-field-ui/docs/releases/${GITHUB_REF_NAME}.md"
+          notes="t-field-ui/docs/releases/${REL}.md"
           [ -f "$notes" ] || notes=/dev/null
-          gh release create "$GITHUB_REF_NAME" "$name" -R "$GITHUB_REPOSITORY" \
-            --title "T-Field UI ${GITHUB_REF_NAME}" --notes-file "$notes"
+          gh release create "$REL" "$name" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "T-Field UI ${REL}" --notes-file "$notes"
