@@ -8,7 +8,7 @@ name: Firmware
 on:
   push:
     branches: [main]
-    paths: ["src/**", "include/**", "fonts/**", "library.json", ".github/workflows/firmware.yml"]
+    paths: ["src/**", "include/**", "fonts/**", "library.json", ".github/workflows/firmware-t-deck.yml"]
     tags: ["v*"]
   workflow_dispatch:
     inputs:
@@ -61,7 +61,7 @@ jobs:
           path: |
             ~/.platformio
             ~/.cache/pip
-          key: pio-${{ env.FIRMWARE_REF }}-${{ hashFiles('t-field-ui/.github/workflows/firmware.yml') }}
+          key: pio-${{ env.FIRMWARE_REF }}-${{ hashFiles('t-field-ui/.github/workflows/firmware-t-deck.yml') }}
 
       - name: Build t-deck-tft
         run: |
@@ -87,6 +87,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REL: ${{ inputs.release || github.ref_name }}
         run: |
+          # a clean release: if this version already exists, it is replaced (release and tag)
+          gh release delete "$REL" -R "$GITHUB_REPOSITORY" --cleanup-tag --yes 2>/dev/null || true
           name="t-field-ui-${REL}-t-deck.factory.bin"
           cp "$(ls firmware/.pio/build/t-deck-tft/*.factory.bin | head -n 1)" "$name"
           notes="t-field-ui/docs/releases/${REL}.md"
