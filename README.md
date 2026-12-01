@@ -13,7 +13,7 @@ A field user interface for the **LILYGO T-Deck Plus** running **Meshtastic**: me
 
 The interface comes in **English and Spanish**, with a **light, dark or automatic** theme (dark from sunset to sunrise).
 
-> **Status:** first version on the device. The interface is complete and passes the automated tests; the firmware integration is new. If something doesn't work, please report it in [Issues](https://github.com/Roberto-Larregla/t-field-ui/issues).
+> **Version 1.0**, tested on the T-Deck Plus. Download it from [Releases](https://github.com/Roberto-Larregla/t-field-ui/releases/latest). If something doesn't work, please report it in [Issues](https://github.com/Roberto-Larregla/t-field-ui/issues).
 
 ![T-Field UI screens, light and dark](docs/img/screens-en.png)
 
@@ -30,9 +30,25 @@ The interface comes in **English and Spanish**, with a **light, dark or automati
 
 ## Installation
 
+There are two ways: flash the ready-built firmware (simplest) or build it.
+
+### Ready-built firmware (recommended)
+
+You need the T-Deck, a USB-C **data** cable (some only charge) and a computer with Chrome or Edge.
+
+1. **Standard Meshtastic:** in the [Meshtastic Web Flasher](https://flasher.meshtastic.org) pick the T-Deck and the newest 2.8 version (T-Field UI v1.0 is based on 2.8.3), tick "Full Erase and Install" and install. That prepares the device's memory.
+2. **Download** `t-field-ui-v1.0-t-deck.factory.bin` from [the latest release](https://github.com/Roberto-Larregla/t-field-ui/releases/latest).
+3. **Download mode:** turn the T-Deck off, hold the **trackball** down, turn it on and release the trackball after 2 or 3 seconds. The screen stays black.
+4. **Flash:** open [esptool-js](https://espressif.github.io/esptool-js/), press Connect and pick the "USB JTAG/serial" port. In Flash Address type `0x0`, pick the file and press Program. Do not use Erase.
+5. Turn the T-Deck off and on again, without pressing the trackball. The T-Field UI home screen appears.
+
+To move to a new version, repeat steps 2 to 5: the device settings are kept.
+
+### Building the firmware
+
 T-Field UI is installed by building the Meshtastic firmware with a version of [`device-ui`](https://github.com/meshtastic/device-ui) (the library that draws Meshtastic's screen) that shows T-Field UI. Only one line of the firmware changes.
 
-### What you need
+#### What you need
 
 - A LILYGO **T-Deck Plus**. The T-Deck without "Plus" also works, but it has no GPS.
 - A USB-C **data** cable (some cables only charge).
@@ -42,7 +58,7 @@ T-Field UI is installed by building the Meshtastic firmware with a version of [`
 
 If the T-Deck has never run Meshtastic, install the standard firmware first with the [Meshtastic Web Flasher](https://flasher.meshtastic.org) ("Full Erase and Install"). That prepares the device's memory.
 
-### 1. Download the Meshtastic firmware
+#### 1. Download the Meshtastic firmware
 
 In a terminal:
 
@@ -55,7 +71,7 @@ git submodule update --init
 
 T-Field UI is built against that commit.
 
-### 2. Point the firmware to the T-Field UI version of device-ui
+#### 2. Point the firmware to the T-Field UI version of device-ui
 
 Open `platformio.ini` (in the `firmware` folder) and find the `[device-ui_base]` section. Replace the line that starts with `https://github.com/meshtastic/device-ui/archive/` with:
 
@@ -65,7 +81,7 @@ Open `platformio.ini` (in the `firmware` folder) and find the `[device-ui_base]`
 
 Keep the tab at the start of the line. Nothing else in the firmware changes: the radio, the mesh, GPS and encryption are still Meshtastic's.
 
-### 3. Build and install
+#### 3. Build and install
 
 1. Open the `firmware` folder in VS Code. PlatformIO downloads what it needs the first time; that can take a while.
 2. Choose the **`env:t-deck-tft`** environment (PlatformIO bar at the bottom of the window).
@@ -86,7 +102,7 @@ If the build stops with `IncompatiblePlatform` and `PlatformIO Core v6.2.0-post.
 
 On Windows the folder is `%USERPROFILE%\.platformio\penv\Scripts\`.
 
-### 4. Prepare the microSD card (optional)
+### microSD card (optional)
 
 Format the card as FAT32 or exFAT. T-Field UI reads base maps from `/maps` and creates the `/tfield` folder for its own files:
 
@@ -103,7 +119,7 @@ The card is looked for only at startup: if you insert it with the T-Deck on, res
 
 To make tiles from your own maps in [QGIS](https://qgis.org): *Processing Toolbox › Raster tools › Generate XYZ tiles (Directory)*, PNG format, zoom 10 to 17. Copy the output folder into `/maps`.
 
-### 5. First setup on the device
+### First setup on the device
 
 Settings is tile 4 on the home screen (or the `4` key).
 
@@ -124,7 +140,7 @@ Settings is tile 4 on the home screen (or the `4` key).
 
 - `include/tfield/`, `src/`: the interface (C++17, LVGL 9). It knows nothing about Meshtastic: an adapter fills its data (`set_team`, `add_message`, `set_position`…) and answers its hooks (`on_send_text`, `on_sos`, `on_settings`, `on_save_file`…).
 - The adapter is [`TFieldView`](https://github.com/Roberto-Larregla/device-ui/blob/master/source/graphics/TFT/TFieldView.cpp) in the device-ui fork. The fork's `library.json` pins the T-Field UI commit it uses.
-- `sim/` and `tests/`: a simulator and automated tests, built with CMake. They run on every push ([Tests](https://github.com/Roberto-Larregla/t-field-ui/actions/workflows/pruebas.yml)). [Firmware](https://github.com/Roberto-Larregla/t-field-ui/actions/workflows/firmware.yml) builds the T-Deck firmware with the current code and keeps the `.bin` files as a download.
+- `sim/` and `tests/`: a simulator and automated tests, built with CMake. They run on every push ([Tests](https://github.com/Roberto-Larregla/t-field-ui/actions/workflows/pruebas.yml)). [Firmware](https://github.com/Roberto-Larregla/t-field-ui/actions/workflows/firmware.yml) builds the T-Deck firmware with the current code; a `vX.Y` tag also publishes the version in [Releases](https://github.com/Roberto-Larregla/t-field-ui/releases) with its `.factory.bin`. [Web simulator](https://github.com/Roberto-Larregla/t-field-ui/actions/workflows/simulador.yml) leaves the browser simulator in the `simulador` branch.
 - Limits sized for the T-Deck (ESP32-S3, 8 MB PSRAM): 60 messages per chat and 600 in total, a 200-point trail per teammate, 10 base-map tiles in memory. Only what changes is redrawn.
 
 <details>

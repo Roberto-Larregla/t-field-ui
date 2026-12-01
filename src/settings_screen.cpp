@@ -2,6 +2,7 @@
 // varios ajustes) y abajo "Configuración", con una página por sección.
 // Cada fila es un interruptor, una opción (‹ valor ›), un texto o una acción.
 // Las opciones que dependen de "mi equipo" llevan una barra morada a la izquierda.
+#include "tfield/version.h"
 #include "tfield/app.h"
 #include "tfield/i18n.h"
 #include "tfield/format.h"
@@ -1149,6 +1150,8 @@ void SettingsScreen::sec_node()
             t += tr(" \xC2\xB7 firmware ") + st.firmware;
         return t;
     };
+    Row &v = add(STATIC, "T-Field UI", "");
+    v.text = [] { return std::string("v" TFIELD_VERSION); };
 }
 
 void SettingsScreen::sec_radio()

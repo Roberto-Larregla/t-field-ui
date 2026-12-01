@@ -13,7 +13,7 @@ Interfaz de terreno para la **LILYGO T-Deck Plus** con **Meshtastic**: mensajes,
 
 La interfaz está en **español e inglés**, con tema **claro, oscuro o automático** (oscuro entre la puesta y la salida del sol).
 
-> **Estado:** primera versión en el equipo. La interfaz está completa y pasa las pruebas automáticas; la integración con el firmware es nueva. Si algo no funciona, avisa en [Issues](https://github.com/Roberto-Larregla/t-field-ui/issues).
+> **Versión 1.0**, probada en la T-Deck Plus. Descárgala en [Releases](https://github.com/Roberto-Larregla/t-field-ui/releases/latest). Si algo no funciona, avisa en [Issues](https://github.com/Roberto-Larregla/t-field-ui/issues).
 
 ![Pantallas de T-Field UI](docs/img/pantallas.png)
 
@@ -30,9 +30,25 @@ La interfaz está en **español e inglés**, con tema **claro, oscuro o automát
 
 ## Instalación
 
+Hay dos caminos: grabar el firmware ya compilado (lo más simple) o compilarlo.
+
+### Firmware listo (recomendado)
+
+Se necesita la T-Deck, un cable USB-C **de datos** (algunos solo cargan) y un computador con Chrome o Edge.
+
+1. **Meshtastic estándar:** en el [Web Flasher de Meshtastic](https://flasher.meshtastic.org) elige la T-Deck y la versión 2.8 más nueva (T-Field UI v1.0 se basa en la 2.8.3), marca «Full Erase and Install» e instala. Así queda preparada la memoria del equipo.
+2. **Descarga** el archivo `t-field-ui-v1.0-t-deck.factory.bin` de [la última versión](https://github.com/Roberto-Larregla/t-field-ui/releases/latest).
+3. **Modo descarga:** apaga la T-Deck, mantén presionada la **bola**, enciéndela y suelta la bola después de 2 o 3 segundos. La pantalla queda negra.
+4. **Graba:** abre [esptool-js](https://espressif.github.io/esptool-js/), pulsa Connect y elige el puerto «USB JTAG/serial». En Flash Address escribe `0x0`, elige el archivo y pulsa Program. No uses Erase.
+5. Apaga y vuelve a encender la T-Deck, sin apretar la bola. Aparece el inicio de T-Field UI.
+
+Para pasar a una versión nueva, repite los pasos 2 a 5: los ajustes del equipo se conservan.
+
+### Compilar el firmware
+
 T-Field UI se instala compilando el firmware de Meshtastic con una versión de [`device-ui`](https://github.com/meshtastic/device-ui) (la librería que dibuja la pantalla de Meshtastic) que muestra T-Field UI. En el firmware cambia una sola línea.
 
-### Qué se necesita
+#### Qué se necesita
 
 - Una LILYGO **T-Deck Plus**. La T-Deck sin «Plus» también sirve, pero no tiene GPS.
 - Un cable USB-C **de datos** (algunos cables solo cargan).
@@ -42,7 +58,7 @@ T-Field UI se instala compilando el firmware de Meshtastic con una versión de [
 
 Si la T-Deck nunca ha tenido Meshtastic, instala primero el firmware estándar con el [Web Flasher de Meshtastic](https://flasher.meshtastic.org) («Full Erase and Install»). Así queda preparada la memoria del equipo.
 
-### 1. Descargar el firmware de Meshtastic
+#### 1. Descargar el firmware de Meshtastic
 
 En una terminal:
 
@@ -55,7 +71,7 @@ git submodule update --init
 
 T-Field UI se compila con ese commit.
 
-### 2. Apuntar el firmware a la versión de device-ui con T-Field UI
+#### 2. Apuntar el firmware a la versión de device-ui con T-Field UI
 
 Abre `platformio.ini` (en la carpeta `firmware`) y busca la sección `[device-ui_base]`. Reemplaza la línea que empieza con `https://github.com/meshtastic/device-ui/archive/` por:
 
@@ -65,7 +81,7 @@ Abre `platformio.ini` (en la carpeta `firmware`) y busca la sección `[device-ui
 
 Deja la tabulación al comienzo de la línea. Nada más cambia en el firmware: la radio, la malla, el GPS y el cifrado siguen siendo los de Meshtastic.
 
-### 3. Compilar e instalar
+#### 3. Compilar e instalar
 
 1. Abre la carpeta `firmware` en VS Code. La primera vez, PlatformIO descarga lo que necesita; puede tardar.
 2. Elige el entorno **`env:t-deck-tft`** (barra de PlatformIO, abajo en la ventana).
@@ -86,7 +102,7 @@ Si la compilación se detiene con `IncompatiblePlatform` y `PlatformIO Core v6.2
 
 En Windows la carpeta es `%USERPROFILE%\.platformio\penv\Scripts\`.
 
-### 4. Preparar la tarjeta microSD (opcional)
+### Tarjeta microSD (opcional)
 
 Formatea la tarjeta en FAT32 o exFAT. T-Field UI lee los mapas base de `/maps` y crea la carpeta `/tfield` para sus archivos:
 
@@ -103,7 +119,7 @@ La tarjeta se busca solo al encender: si la pones con la T-Deck encendida, rein�
 
 Para hacer teselas con tus propios mapas en [QGIS](https://qgis.org): *Caja de herramientas de Procesos › Herramientas ráster › Generar teselas XYZ (Directorio)*, formato PNG, zoom 10 a 17. Copia la carpeta resultante en `/maps`.
 
-### 5. Primera configuración en el equipo
+### Primera configuración en el equipo
 
 Ajustes es la ficha 4 del inicio (o la tecla `4`).
 
@@ -124,7 +140,7 @@ Ajustes es la ficha 4 del inicio (o la tecla `4`).
 
 - `include/tfield/`, `src/`: la interfaz (C++17, LVGL 9). No sabe nada de Meshtastic: un adaptador llena sus datos (`set_team`, `add_message`, `set_position`…) y responde a sus ganchos (`on_send_text`, `on_sos`, `on_settings`, `on_save_file`…).
 - El adaptador es [`TFieldView`](https://github.com/Roberto-Larregla/device-ui/blob/master/source/graphics/TFT/TFieldView.cpp), en el fork de device-ui. El `library.json` del fork fija el commit de T-Field UI que usa.
-- `sim/` y `tests/`: un simulador y pruebas automáticas, con CMake. Corren en cada push ([Pruebas](https://github.com/Roberto-Larregla/t-field-ui/actions/workflows/pruebas.yml)). [Firmware](https://github.com/Roberto-Larregla/t-field-ui/actions/workflows/firmware.yml) compila el firmware de la T-Deck con el código actual y deja los `.bin` para descargar.
+- `sim/` y `tests/`: un simulador y pruebas automáticas, con CMake. Corren en cada push ([Pruebas](https://github.com/Roberto-Larregla/t-field-ui/actions/workflows/pruebas.yml)). [Firmware](https://github.com/Roberto-Larregla/t-field-ui/actions/workflows/firmware.yml) compila el firmware de la T-Deck con el código actual; con una etiqueta `vX.Y` publica además la versión en [Releases](https://github.com/Roberto-Larregla/t-field-ui/releases) con su `.factory.bin`. [Simulador web](https://github.com/Roberto-Larregla/t-field-ui/actions/workflows/simulador.yml) deja el simulador del navegador en la rama `simulador`.
 - Límites pensados para la T-Deck (ESP32-S3, 8 MB de PSRAM): 60 mensajes por chat y 600 en total, rastro de 200 puntos por compañero, 10 teselas del mapa base en memoria. Solo se redibuja lo que cambia.
 
 <details>

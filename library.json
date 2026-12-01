@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/platformio/platformio-core/develop/platformio/assets/schema/library.json",
   "name": "t-field-ui",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Field user interface for the LILYGO T-Deck Plus on Meshtastic (LVGL)",
   "keywords": "meshtastic, tdeck, lvgl, gps, map, field",
   "repository": {
