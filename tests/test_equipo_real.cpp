@@ -4,6 +4,7 @@
 #include "tfield/i18n.h"
 
 #include <cstring>
+#include <functional>
 
 using namespace tfield;
 using th::app;
@@ -206,78 +207,60 @@ APP_TEST(grabar_pide_dos_toques)
     CHECK(app->track().recording);
 }
 
-// Sin tarjeta SD no se ofrece guardar: la ruta se cierra y queda en el mapa, los puntos quedan
-// en memoria, y nada intenta escribir en la tarjeta (cada intento detenía la pantalla)
-APP_TEST(sin_tarjeta_no_se_ofrece_guardar)
+// Sin tarjeta SD: Grabar, Marcar y Rutas en gris con "sin tarjeta SD" en el mismo botón, y
+// tocarlos no hace nada; Puntos sigue con los que llegan de la red. Nada escribe en la tarjeta.
+APP_TEST(sin_tarjeta_botones_en_gris)
 {
+    app->stop_recording();
+    app->discard_track();
     app->set_sd(false);
     th::rec.files.clear();
     th::rec.appends.clear();
-    app->stop_recording();
-    app->discard_track();
     app->show(ScreenId::Map);
     th::tick(50);
-    CHECK(th::visible_text("en memoria"));
-    CHECK(th::visible_text("sin tarjeta SD"));
-    // ruta: grabar, unos puntos, detener
+    lv_obj_t *root = lv_screen_active();
+    int grey = 0;
+    std::function<void(lv_obj_t *)> walk = [&](lv_obj_t *o) {
+        if (lv_obj_check_type(o, &lv_label_class) && std::strcmp(lv_label_get_text(o), "sin tarjeta SD") == 0 &&
+            lv_obj_has_state(lv_obj_get_parent(o), LV_STATE_DISABLED))
+            grey++;
+        for (uint32_t i = 0; i < lv_obj_get_child_count(o); i++)
+            walk(lv_obj_get_child(o, (int32_t)i));
+    };
+    walk(root);
+    CHECK_EQ(grey, 3); // Grabar, Marcar, Rutas
+    size_t wps = app->waypoints().size();
+    CHECK(th::visible_text(std::to_string(wps) + " recibidos"));
+    th::tap(40, 226);  // Grabar
     th::tap(40, 226);
-    th::tap(40, 226);
-    CHECK(app->track().recording);
-    for (int i = 0; i < 20; i++) {
-        TrackPoint p{-33.64 + i * 0.0003, -70.35, 1500.0f + i, 1796000000u + (uint32_t)i * 10};
-        app->add_track_point(p);
-    }
-    th::tap(40, 226);
+    th::tap(120, 226); // Marcar
+    th::tap(280, 226); // Rutas
+    th::tick(50);
     CHECK(!app->track().recording);
-    CHECK(th::visible_text("Ruta detenida"));
-    CHECK(th::visible_text("Sin tarjeta SD no se puede guardar"));
-    CHECK(!th::visible_text("Guardar"));
-    CHECK(!th::visible_text("Nombre"));
-    CHECK(th::visible_text("Cerrar"));
-    lv_obj_t *close = nullptr;
-    for (uint32_t i = 0; i < lv_group_get_obj_count(app->active_group()); i++) {
-        lv_obj_t *o = lv_group_get_obj_by_index(app->active_group(), i);
-        if (!lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN) && lv_obj_get_child_count(o) &&
-            lv_obj_check_type(lv_obj_get_child(o, 0), &lv_label_class) &&
-            std::strcmp(lv_label_get_text(lv_obj_get_child(o, 0)), "Cerrar") == 0)
-            close = o;
+    CHECK(!th::visible_text("toca otra vez"));
+    CHECK(!th::visible_text("Nuevo punto"));
+    CHECK(!th::visible_text("Ruta detenida"));
+    CHECK_EQ(app->waypoints().size(), wps);
+    CHECK(th::rec.files.empty());
+    CHECK(th::rec.appends.empty());
+    // con la bola: los botones en gris se saltan
+    for (int i = 0; i < 12; i++) {
+        lv_obj_t *f = th::focused();
+        CHECK(!(f && lv_obj_has_state(f, LV_STATE_DISABLED)));
+        th::key(LV_KEY_DOWN);
     }
-    CHECK(close != nullptr);
-    if (close)
-        lv_obj_send_event(close, LV_EVENT_CLICKED, nullptr);
-    th::tick(30);
-    CHECK(!app->track().recording);
-    CHECK(app->track().pts.size() >= 20); // sigue en el mapa
-    CHECK(th::visible_text("sin guardar"));
-    // punto: "Listo" en vez de "Guardar", y el aviso
-    th::tap(120, 226);
-    CHECK(th::visible_text("Listo"));
-    CHECK(th::visible_text("los puntos se borran al apagar"));
-    size_t before = app->waypoints().size();
-    lv_obj_t *done = nullptr;
-    for (uint32_t i = 0; i < lv_group_get_obj_count(app->active_group()); i++) {
-        lv_obj_t *o = lv_group_get_obj_by_index(app->active_group(), i);
-        if (!lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN) && lv_obj_get_child_count(o) &&
-            lv_obj_check_type(lv_obj_get_child(o, 0), &lv_label_class) &&
-            std::strcmp(lv_label_get_text(lv_obj_get_child(o, 0)), "Listo") == 0)
-            done = o;
-    }
-    CHECK(done != nullptr);
-    if (done)
-        lv_obj_send_event(done, LV_EVENT_CLICKED, nullptr);
-    th::tick(30);
-    CHECK_EQ(app->waypoints().size(), before + 1);
-    CHECK(th::rec.files.empty());   // nada escrito en la tarjeta
-    CHECK(th::rec.appends.empty()); // ni respaldos de la ruta
+    // con tarjeta vuelven a la normalidad
+    app->set_sd(true);
+    th::tick(20);
+    CHECK(th::visible_text("punto aqu\xC3\xAD"));
+    CHECK(!th::visible_text("sin tarjeta SD"));
 }
 
 // Los textos nuevos tienen su traducción al inglés
 TEST(textos_sin_tarjeta_traducidos)
 {
-    const char *es[] = {"%u en memoria", "sin tarjeta SD", "\xC2\xBFGrabar?", "toca otra vez", "Listo",
-                        "Sin tarjeta SD: los puntos se borran al apagar", " en memoria", "Punto actualizado",
-                        "Sin tarjeta SD no se puede guardar. La ruta queda en el mapa hasta que la "
-                        "deseches o apagues la T-Deck."};
+    const char *es[] = {"sin tarjeta SD", "\xC2\xBFGrabar?", "toca otra vez", "Listo", "Punto actualizado",
+                        "1 recibido", "%u recibidos"};
     Lang prev = g_lang;
     g_lang = Lang::En;
     for (const char *s : es)

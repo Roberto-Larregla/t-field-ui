@@ -227,6 +227,7 @@ class MapScreen {
     lv_obj_t *btn_center_ = nullptr, *center_ring_ = nullptr, *center_dot_ = nullptr, *btn_ruler_ = nullptr;
     lv_obj_t *btn_rec_ = nullptr, *btn_mark_ = nullptr, *btn_points_ = nullptr, *btn_routes_ = nullptr;
     lv_obj_t *rec_l1_ = nullptr, *rec_l2_ = nullptr, *rec_dot_ = nullptr, *pts_l2_ = nullptr, *routes_l2_ = nullptr;
+    lv_obj_t *mark_l1_ = nullptr, *mark_l2_ = nullptr, *routes_l1_ = nullptr;
     // Grabar pide un segundo toque: un toque suelto (o en el bolsillo) no empieza una ruta
     bool rec_armed_ = false;
     lv_timer_t *rec_timer_ = nullptr;
@@ -248,8 +249,7 @@ class MapScreen {
 
     // diálogo
     lv_obj_t *dlg_ = nullptr, *dlg_title_ = nullptr, *dlg_info_ = nullptr, *dlg_hint_ = nullptr;
-    lv_obj_t *dlg_name_ = nullptr, *dlg_note_ = nullptr, *dlg_name_lbl_ = nullptr, *dlg_note_lbl_ = nullptr;
-    lv_obj_t *dlg_nosd_ = nullptr; // ruta sin tarjeta SD: en vez de nombre y nota, por qué no se guarda
+    lv_obj_t *dlg_name_ = nullptr, *dlg_note_ = nullptr;
     lv_obj_t *dlg_btn_[4]{}, *dlg_btn_lbl_[4]{};
     lv_group_t *dlg_group_ = nullptr;
     DlgKind dlg_kind_ = DLG_NONE;

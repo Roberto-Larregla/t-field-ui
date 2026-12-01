@@ -454,14 +454,10 @@
 {"Solo mi equipo en el mapa", "Only my team on the map"},
 {"Tambi\xC3\xA9n en el mapa: capa \xC2\xAB" "Otros nodos de la red\xC2\xBB", "Also on the map: \xC2\xAB" "Other nodes in the mesh\xC2\xBB layer"},
 {"Guardar solos los puntos de mi equipo", "Save my team's points automatically"},
-{"%u en memoria", "%u in memory"},
 {"sin tarjeta SD", "no SD card"},
 {"\xC2\xBFGrabar?", "Record?"},
 {"toca otra vez", "tap again"},
 {"Listo", "Done"},
-{"Sin tarjeta SD no se puede guardar. La ruta queda en el mapa hasta que la "
- "deseches o apagues la T-Deck.", "Without an SD card it cannot be saved. The route stays on the map until you "
- "discard it or turn off the T-Deck."},
-{"Sin tarjeta SD: los puntos se borran al apagar", "No SD card: points are lost when turned off"},
-{" en memoria", " in memory"},
 {"Punto actualizado", "Point updated"},
+{"1 recibido", "1 received"},
+{"%u recibidos", "%u received"},

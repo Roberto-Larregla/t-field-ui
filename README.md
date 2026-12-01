@@ -99,7 +99,7 @@ Format the card as FAT32 or exFAT. T-Field UI reads base maps from `/maps` and c
 
 Each folder in `/maps` is a base map: the button at the top of the map shows the current one and lets you pick another. Without a card, or outside the tiles, the map shows a UTM grid. GPX files open in QGIS, Google Earth and most GPS apps.
 
-The card is looked for only at startup: if you insert it with the T-Deck on, restart it. Without a card, T-Field UI does not offer to save: tracks and points work, but stay in memory until you turn it off.
+The card is looked for only at startup: if you insert it with the T-Deck on, restart it. Without a card, "Record", "Mark" and "Routes" are greyed out with a "no SD card" note; points your team shares still show, but are lost when you turn it off.
 
 To make tiles from your own maps in [QGIS](https://qgis.org): *Processing Toolbox › Raster tools › Generate XYZ tiles (Directory)*, PNG format, zoom 10 to 17. Copy the output folder into `/maps`.
 

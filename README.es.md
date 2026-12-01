@@ -99,7 +99,7 @@ Formatea la tarjeta en FAT32 o exFAT. T-Field UI lee los mapas base de `/maps` y
 
 Cada carpeta de `/maps` es un mapa base: el botón de arriba del mapa muestra el actual y permite elegir otro. Sin tarjeta, o fuera de las teselas, el mapa muestra una cuadrícula UTM. Los GPX se abren en QGIS, Google Earth y la mayoría de las apps de GPS.
 
-La tarjeta se busca solo al encender: si la pones con la T-Deck encendida, reiníciala. Sin tarjeta, T-Field UI no ofrece guardar: las rutas y los puntos funcionan, pero quedan en memoria hasta apagar.
+La tarjeta se busca solo al encender: si la pones con la T-Deck encendida, reiníciala. Sin tarjeta, «Grabar», «Marcar» y «Rutas» aparecen en gris con el aviso «sin tarjeta SD»; los puntos que comparte el equipo se ven igual, pero se pierden al apagar.
 
 Para hacer teselas con tus propios mapas en [QGIS](https://qgis.org): *Caja de herramientas de Procesos › Herramientas ráster › Generar teselas XYZ (Directorio)*, formato PNG, zoom 10 a 17. Copia la carpeta resultante en `/maps`.
 
