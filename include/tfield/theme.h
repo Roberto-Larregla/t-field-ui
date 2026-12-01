@@ -13,25 +13,31 @@ LV_FONT_DECLARE(tfield_font_24b)
 
 namespace tfield {
 
-// Paleta "Claro" (el modo oscuro la traduce color por color). En una LCD los colores no
-// cambian el consumo: el modo oscuro es para la noche (no encandila), no para ahorrar.
+// Tema claro "Atacama": arena, turquesa de salar (Mensajes), vino de cerro (Equipo), oliva
+// (Mapa) y café (Ajustes). El modo oscuro, "Noche ámbar", la traduce color por color
+// (theme.cpp). En una LCD los colores no cambian el consumo: el modo oscuro es para la noche
+// (no encandila), no para ahorrar.
 namespace col {
-constexpr uint32_t BG       = 0xEEF3F6; // fondo de franjas y encabezados
-constexpr uint32_t SURF     = 0xFFFFFF; // superficies
-constexpr uint32_t INK      = 0x10212B; // texto principal y bordes fuertes
-constexpr uint32_t INK2     = 0x4A5A66; // texto secundario
-constexpr uint32_t LINE     = 0xC9D3DA; // bordes suaves
-constexpr uint32_t LINE2    = 0xDCE3E8; // separadores de filas
-constexpr uint32_t MUTED    = 0x8796A1; // desactivado
-constexpr uint32_t BLUE     = 0x1F63B5; // Mensajes
-constexpr uint32_t BLUE_DK  = 0x174C8C; // Mensajes presionado
-constexpr uint32_t BLUE_BG  = 0xE8F0FA; // selección suave
-constexpr uint32_t GREEN    = 0x2E6B34; // Mapa
-constexpr uint32_t PURPLE   = 0x3B2E8F; // Equipo
-constexpr uint32_t SLATE    = 0x3F4E59; // Ajustes
-constexpr uint32_t AMBER    = 0x8A5A00; // dato antiguo
-constexpr uint32_t AMBER_BG = 0xFFF6E5;
-constexpr uint32_t RED      = 0xC2271D; // batería crítica
+constexpr uint32_t BG       = 0xEFE7DA; // fondo de franjas y encabezados
+constexpr uint32_t SURF     = 0xFFFCF7; // superficies
+constexpr uint32_t INK      = 0x2A1C12; // texto principal y bordes fuertes
+constexpr uint32_t INK2     = 0x67523F; // texto secundario
+constexpr uint32_t LINE     = 0xD9C9B5; // bordes suaves
+constexpr uint32_t LINE2    = 0xEADFD0; // separadores de filas
+constexpr uint32_t MUTED    = 0xA69580; // desactivado
+constexpr uint32_t BLUE     = 0x146A72; // Mensajes (el nombre es el papel, no el tono)
+constexpr uint32_t BLUE_DK  = 0x0E5258; // Mensajes presionado
+constexpr uint32_t BLUE_BG  = 0xE0F0EE; // selección suave
+constexpr uint32_t GREEN    = 0x58641C; // Mapa
+constexpr uint32_t GREEN_DK = 0x414A12; // Mapa presionado
+constexpr uint32_t PURPLE   = 0x7D3550; // Equipo
+constexpr uint32_t PURPLE_DK = 0x5E2740; // Equipo presionado
+constexpr uint32_t SLATE    = 0x5A4636; // Ajustes
+constexpr uint32_t SLATE_DK = 0x423328; // Ajustes presionado
+constexpr uint32_t AMBER    = 0x935700; // dato antiguo
+constexpr uint32_t AMBER_BG = 0xFCEFD6;
+constexpr uint32_t RED      = 0xC81E1E; // batería crítica
+constexpr uint32_t GPS      = 0x2F5A93; // sección GPS de Ajustes
 } // namespace col
 
 // Modo oscuro: los mismos nombres de color, con su par oscuro (theme.cpp). Cambiar de modo

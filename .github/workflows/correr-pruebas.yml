@@ -1,9 +1,10 @@
-# Compila y corre las pruebas en cada cambio que se sube a GitHub
+# Compila y corre las pruebas en cada cambio que se sube a GitHub (o al lanzarlo a mano)
 name: Pruebas
 
 on:
   push:
   pull_request:
+  workflow_dispatch:
 
 jobs:
   pruebas:

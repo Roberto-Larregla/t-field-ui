@@ -81,7 +81,7 @@ lv_obj_t *HomeScreen::tile(int i, int32_t x, int32_t y, int32_t w, int32_t h, ui
     lv_obj_set_style_radius(t, 4, 0);
     lv_obj_t *band = button(t, 0, 0, w, BAND_H, color, 0, nullptr);
     lv_obj_set_style_radius(band, 4, 0);
-    lv_obj_set_style_bg_color(band, c(color == col::BLUE ? col::BLUE_DK : 0x2A2070), LV_STATE_PRESSED);
+    lv_obj_set_style_bg_color(band, c(color == col::BLUE ? col::BLUE_DK : col::PURPLE_DK), LV_STATE_PRESSED);
     num_square(band, 3, 2, num, color);
     picto_img(band, i, 19, 2, col::SURF);
     lv_obj_t *l = label(band, &tfield_font_12b, col::SURF, title);
@@ -192,7 +192,7 @@ void HomeScreen::create(App *app)
     // --- 3 Mapa: ficha entera; avisa si hay una ruta grabándose
     lv_obj_t *map = button(screen, RIGHT_X, ROW2_Y, MAP_W, ROW2_H, col::GREEN, 0, nullptr);
     lv_obj_set_style_radius(map, 4, 0);
-    lv_obj_set_style_bg_color(map, c(0x1F4D24), LV_STATE_PRESSED);
+    lv_obj_set_style_bg_color(map, c(col::GREEN_DK), LV_STATE_PRESSED);
     num_square(map, 4, 4, "3", col::GREEN);
     picto_img(map, 2, (MAP_W - 28) / 2, 13, col::SURF);
     lv_obj_t *ml = label(map, &tfield_font_12b, col::SURF, tr("Mapa"));
@@ -212,7 +212,7 @@ void HomeScreen::create(App *app)
     int32_t side_h = (ROW2_H - GAP) / 2;
     lv_obj_t *set = button(screen, SIDE_X, ROW2_Y, SIDE_W, side_h, col::SLATE, 0, nullptr);
     lv_obj_set_style_radius(set, 4, 0);
-    lv_obj_set_style_bg_color(set, c(0x2A353D), LV_STATE_PRESSED);
+    lv_obj_set_style_bg_color(set, c(col::SLATE_DK), LV_STATE_PRESSED);
     num_square(set, 4, 3, "4", col::SLATE);
     picto_img(set, 3, SIDE_W - 21, 2, col::SURF);
     lv_obj_t *sl = label(set, &tfield_font_12b, col::SURF, tr("Ajustes"));
@@ -248,7 +248,7 @@ void HomeScreen::set_status(const Status &s)
     set_text(date_, s.day.empty() ? std::string() : s.day + " " + s.month);
 
     // Luz o noche que queda, y debajo su barra: de día va de la salida a la puesta del sol
-    // (ámbar lo que queda); de noche, de la puesta a la salida (pizarra lo que queda).
+    // (ámbar lo que queda); de noche, de la puesta a la salida (color de Ajustes lo que queda).
     // Gris lo que ya pasó; la marca es la hora actual.
     int rise = hhmm_min(s.sunrise), set = hhmm_min(s.sunset), now = s.hour * 60 + s.minute;
     bool sun = s.daylight_min >= 0 && s.epoch && rise >= 0 && set > rise;

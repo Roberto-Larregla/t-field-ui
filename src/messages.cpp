@@ -19,7 +19,7 @@ using namespace ui;
 
 // Mensajes "con pestañas" (como el inicio Mosaico):
 //
-//   0 ┌ Esc 1 ✉ Mensajes                82% · 14:32 ┐  franja azul
+//   0 ┌ Esc 1 ✉ Mensajes                82% · 14:32 ┐  franja de Mensajes
 //  22 ├ (GEO2) (Terreno 1) (BASE) (LongFast) …     ┤  un chat por pestaña (se desliza)
 //  48 ├ directo · a 640 m NE · ahora      [Borrar] ┤
 //  66 │ conversación a todo el ancho               │
@@ -66,7 +66,7 @@ void MessagesScreen::create(App *app)
     lv_obj_remove_flag(screen, LV_OBJ_FLAG_SCROLLABLE);
     group = lv_group_create();
 
-    // --- Franja azul: 1 Mensajes, batería y hora
+    // --- Franja de Mensajes: 1 Mensajes, batería y hora
     lv_obj_t *h = box(screen, 0, 0, SCREEN_W, BAND_H, col::BLUE);
     lv_obj_t *sq = box(h, 6, 4, 14, 14, col::SURF);
     lv_obj_set_style_radius(sq, 2, 0);
@@ -142,7 +142,7 @@ void MessagesScreen::create(App *app)
     lv_obj_t *qs = box(screen, 0, QUICK_Y, SCREEN_W, QUICK_H, col::BG);
     border(qs, col::LINE, 1, LV_BORDER_SIDE_TOP);
     qr_ = button(qs, 4, 3, 25, 20, col::SLATE, 0, nullptr);
-    lv_obj_set_style_bg_color(qr_, c(0x2A353D), LV_STATE_PRESSED);
+    lv_obj_set_style_bg_color(qr_, c(col::SLATE_DK), LV_STATE_PRESSED);
     lv_obj_center(picto(qr_, &tfield_picto_pencil, col::SURF));
     lv_obj_add_event_cb(
         qr_, [](lv_event_t *e) { static_cast<App *>(lv_event_get_user_data(e))->edit_quick(-1); }, LV_EVENT_CLICKED,

@@ -107,7 +107,7 @@ void TeamScreen::create(App *app)
     lv_obj_remove_flag(screen, LV_OBJ_FLAG_SCROLLABLE);
     group = lv_group_create();
 
-    // --- Franja morada: 2 Equipo, Pedir posiciones
+    // --- Franja de Equipo: 2 Equipo, Pedir posiciones
     lv_obj_t *h = box(screen, 0, 0, SCREEN_W, BAND_H, col::PURPLE);
     lv_obj_t *sq = box(h, 6, 4, 14, 14, col::SURF);
     lv_obj_set_style_radius(sq, 2, 0);
@@ -117,7 +117,7 @@ void TeamScreen::create(App *app)
     // pedir la posición a todo el equipo de una vez
     ask_all_ = button(h, SCREEN_W - 118, 3, 114, 16, col::PURPLE, col::SURF, nullptr);
     lv_obj_set_style_radius(ask_all_, 3, 0);
-    lv_obj_set_style_bg_color(ask_all_, c(0x2A2070), LV_STATE_PRESSED);
+    lv_obj_set_style_bg_color(ask_all_, c(col::PURPLE_DK), LV_STATE_PRESSED);
     lv_obj_set_style_border_color(ask_all_, c(col::MUTED), LV_STATE_DISABLED);
     lv_obj_set_style_outline_color(ask_all_, c(col::SURF), LV_STATE_FOCUS_KEY);
     ask_all_lbl_ = label(ask_all_, &tfield_font_12b, col::SURF, tr("Pedir posiciones"));
@@ -299,7 +299,7 @@ void TeamScreen::create(App *app)
     }
     // las dos principales, llenas en el color de su pantalla
     for (auto [b, color, press] : {std::tuple<int, uint32_t, uint32_t>{B_MSG, col::BLUE, col::BLUE_DK},
-                                   std::tuple<int, uint32_t, uint32_t>{B_MAP, col::GREEN, 0x1F4D24}}) {
+                                   std::tuple<int, uint32_t, uint32_t>{B_MAP, col::GREEN, col::GREEN_DK}}) {
         set_bg(d_btn_[b], color);
         set_border_color(d_btn_[b], color);
         lv_obj_set_style_bg_color(d_btn_[b], c(press), LV_STATE_PRESSED);

@@ -615,7 +615,7 @@ void MapScreen::focus_waypoint(uint32_t id)
 
 void MapScreen::update_center_button()
 {
-    // relleno azul = el mapa sigue tu posición
+    // relleno del color de Mensajes = el mapa sigue tu posición
     set_bg(btn_center_, follow_ ? col::BLUE : col::SURF);
     set_border_color(btn_center_, follow_ ? col::BLUE : col::INK);
     set_border_color(center_ring_, follow_ ? col::SURF : col::INK);

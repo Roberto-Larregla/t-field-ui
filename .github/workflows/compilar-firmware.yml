@@ -8,7 +8,7 @@ name: Firmware
 on:
   push:
     branches: [main]
-    paths: ["src/**", "include/**", "fonts/**", "library.json", ".github/workflows/firmware-t-deck.yml"]
+    paths: ["src/**", "include/**", "fonts/**", "library.json", ".github/workflows/compilar-firmware.yml"]
     tags: ["v*"]
   workflow_dispatch:
     inputs:
@@ -61,7 +61,7 @@ jobs:
           path: |
             ~/.platformio
             ~/.cache/pip
-          key: pio-${{ env.FIRMWARE_REF }}-${{ hashFiles('t-field-ui/.github/workflows/firmware-t-deck.yml') }}
+          key: pio-${{ env.FIRMWARE_REF }}-${{ hashFiles('t-field-ui/.github/workflows/compilar-firmware.yml') }}
 
       - name: Build t-deck-tft
         run: |

@@ -12,7 +12,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 claro, oscuro, out = sys.argv[1], sys.argv[2], sys.argv[3]
 lang = sys.argv[4] if len(sys.argv) > 4 else "es"
-BG, LINE, INK, INK2 = (238, 243, 246), (201, 211, 218), (16, 33, 43), (74, 90, 102)
+BG, LINE, INK, INK2 = (239, 231, 218), (217, 201, 181), (42, 28, 18), (103, 82, 63)  # tema Atacama
 FONTS = os.path.join(os.path.dirname(__file__), "..", "fonts", "src")
 BOLD = ImageFont.truetype(os.path.join(FONTS, "AtkinsonHyperlegible-Bold.ttf"), 26)
 REG = ImageFont.truetype(os.path.join(FONTS, "AtkinsonHyperlegible-Regular.ttf"), 22)

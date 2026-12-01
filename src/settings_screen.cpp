@@ -1,7 +1,7 @@
 // Pantalla de ajustes: arriba los modos (Terreno, Ahorro, Noche, Campamento: un toque cambia
 // varios ajustes) y abajo "Configuración", con una página por sección.
 // Cada fila es un interruptor, una opción (‹ valor ›), un texto o una acción.
-// Las opciones que dependen de "mi equipo" llevan una barra morada a la izquierda.
+// Las opciones que dependen de "mi equipo" llevan una barra del color de Equipo a la izquierda.
 #include "tfield/version.h"
 #include "tfield/app.h"
 #include "tfield/i18n.h"
@@ -32,7 +32,7 @@ namespace tfield {
 
 using namespace ui;
 
-static constexpr int32_t HEAD_H = 22; // franja gris pizarra
+static constexpr int32_t HEAD_H = 22; // franja del color de Ajustes
 static constexpr int32_t BODY_H = SCREEN_H - HEAD_H;
 static constexpr int32_t MODE_W = 156, MODE_H = 62;
 static constexpr int32_t TILE_W = 77, TILE_H = 25;
@@ -87,7 +87,7 @@ static const lv_image_dsc_t *section_icon(int i)
                                                                 &tfield_picto_badge, &tfield_picto_antenna};
     return ic[i];
 }
-static const uint32_t SECTION_COLORS[SettingsScreen::S_COUNT] = {col::AMBER, 0x0F6E56,  col::BLUE,  col::GREEN,
+static const uint32_t SECTION_COLORS[SettingsScreen::S_COUNT] = {col::AMBER, col::GPS,   col::BLUE,  col::GREEN,
                                                                  col::PURPLE, col::RED, col::SLATE, 0x5F5E5A};
 
 static lv_obj_t *picto(lv_obj_t *parent, const lv_image_dsc_t *src, uint32_t color)
@@ -194,7 +194,7 @@ void SettingsScreen::create(App *app)
     lv_obj_remove_flag(screen, LV_OBJ_FLAG_SCROLLABLE);
     group = lv_group_create();
 
-    // --- Franja gris pizarra: 4 Ajustes (› sección)
+    // --- Franja de Ajustes: 4 Ajustes (› sección)
     lv_obj_t *h = box(screen, 0, 0, SCREEN_W, HEAD_H, col::SLATE);
     lv_obj_t *sq = box(h, 6, 4, 14, 14, col::SURF);
     lv_obj_set_style_radius(sq, 2, 0);
