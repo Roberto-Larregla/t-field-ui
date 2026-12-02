@@ -1,6 +1,7 @@
 // Simulador sin pantalla: dibuja cada vista y la guarda como imagen RGB565 cruda.
 // Uso: sim_png <carpeta_salida>
 #include "tfield/app.h"
+#include "tfield/splash.h"
 #include "tfield/i18n.h"
 #include "demo.h"
 
@@ -334,6 +335,11 @@ int main(int argc, char **argv)
     st.sats = 0;
     app.set_status(st);
     render(out + "/inicio_sin_posicion.raw");
+
+    // Pantalla de arranque
+    lv_obj_t *splash = tfield::splash_create();
+    lv_screen_load(splash);
+    render(out + "/arranque.raw");
 
     return 0;
 }
