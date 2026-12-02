@@ -46,7 +46,7 @@ class HomeScreen {
 
   private:
     struct TeamRow {
-        lv_obj_t *row, *dot, *name, *heard, *dist, *alt, *bat, *pct, *bars;
+        lv_obj_t *row, *dot, *name, *heard, *dist, *arrow, *alt, *bat, *pct, *bars;
     };
     struct ChatRow {
         lv_obj_t *row, *dot, *name, *tag, *time, *preview;
@@ -69,6 +69,9 @@ class HomeScreen {
     lv_obj_t *name_, *bat_, *bat_pct_, *gps_;
     lv_obj_t *team_count_, *team_list_, *chat_badge_, *chat_list_, *team_empty_ = nullptr;
     lv_obj_t *quick_label_, *rec_label_ = nullptr, *rec_dot_ = nullptr;
+    lv_obj_t *map_picto_ = nullptr, *radar_ = nullptr; // ficha Mapa: dibujo o radar del equipo
+    std::vector<lv_obj_t *> radar_dots_;
+    void set_radar(const std::vector<TeamNode> &team);
     lv_obj_t *chips_[4]{}, *chip_labels_[4]{}, *tabs_[4]{}, *sos_ = nullptr;
     std::vector<TeamRow> team_rows_;
     std::vector<ChatRow> chat_rows_;

@@ -17,6 +17,7 @@
 #include "tfield/format.h"
 #include "tfield/ui.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -25,6 +26,7 @@ LV_IMAGE_DECLARE(tfield_picto_mail);
 LV_IMAGE_DECLARE(tfield_picto_users);
 LV_IMAGE_DECLARE(tfield_picto_map);
 LV_IMAGE_DECLARE(tfield_picto_settings);
+LV_IMAGE_DECLARE(tfield_picto_arrow);
 
 namespace tfield {
 
@@ -40,6 +42,7 @@ static constexpr int32_t RIGHT_W = SCREEN_W - GAP - RIGHT_X;
 static constexpr int32_t MAP_W = 62;
 static constexpr int32_t SIDE_X = RIGHT_X + MAP_W + GAP, SIDE_W = SCREEN_W - GAP - SIDE_X;
 static constexpr int32_t BAND_H = 18; // franja de color con número, dibujo y nombre
+static constexpr int32_t RAD_R = 17, RAD_CX = MAP_W / 2, RAD_CY = 30; // radar de la ficha Mapa
 static constexpr int32_t ROW_H = 32;  // fila de chat o de equipo (2 renglones)
 static constexpr int32_t CLOCK_X = 4, CLOCK_W = 72;  // hora (la más ancha mide 68 px), fecha debajo
 static constexpr int32_t BAR_X = 78, BAR_W = 134;    // columna del arco de luz
@@ -210,11 +213,25 @@ void HomeScreen::create(App *app)
     lv_obj_set_style_radius(map, 4, 0);
     lv_obj_set_style_bg_color(map, c(col::GREEN_DK), LV_STATE_PRESSED);
     num_square(map, 4, 4, "3", col::GREEN);
-    picto_img(map, 2, (MAP_W - 28) / 2, 13, col::SURF);
+    map_picto_ = picto_img(map, 2, (MAP_W - 28) / 2, 16, col::SURF);
+    // radar: el equipo alrededor tuyo (arriba el norte; el anillo de afuera, el más lejano)
+    radar_ = box(map, RAD_CX - RAD_R, RAD_CY - RAD_R, 2 * RAD_R + 1, 2 * RAD_R + 1, col::SURF);
+    lv_obj_set_style_bg_opa(radar_, LV_OPA_TRANSP, 0);
+    lv_obj_add_flag(radar_, LV_OBJ_FLAG_OVERFLOW_VISIBLE); // los puntos del anillo de afuera
+    for (int32_t r : {RAD_R, RAD_R / 2}) {
+        lv_obj_t *ring = box(radar_, RAD_R - r, RAD_R - r, 2 * r + 1, 2 * r + 1, col::SURF);
+        lv_obj_set_style_bg_opa(ring, LV_OPA_TRANSP, 0);
+        lv_obj_set_style_radius(ring, LV_RADIUS_CIRCLE, 0);
+        border(ring, col::SURF, 1);
+        lv_obj_set_style_border_opa(ring, r == RAD_R ? LV_OPA_80 : LV_OPA_40, 0);
+    }
+    lv_obj_t *me = box(radar_, RAD_R - 2, RAD_R - 2, 5, 5, col::SURF);
+    lv_obj_set_style_radius(me, LV_RADIUS_CIRCLE, 0);
+    show(radar_, false);
     lv_obj_t *ml = label(map, &tfield_font_12b, col::SURF, tr("Mapa"));
-    ui::align(ml, LV_ALIGN_TOP_MID, 0, 42);
+    ui::align(ml, LV_ALIGN_TOP_MID, 0, 49);
     rec_label_ = label(map, &tfield_font_12, col::SURF, tr("Grabando"));
-    ui::align(rec_label_, LV_ALIGN_TOP_MID, 0, 58);
+    ui::align(rec_label_, LV_ALIGN_TOP_MID, 0, 62);
     rec_dot_ = box(map, MAP_W - 13, 4, 9, 9, col::RED);
     lv_obj_set_style_radius(rec_dot_, LV_RADIUS_CIRCLE, 0);
     border(rec_dot_, col::SURF, 2);
@@ -391,6 +408,11 @@ void HomeScreen::set_team(const std::vector<TeamNode> &team)
         // renglón 2: distancia y rumbo · desnivel
         r.dist = label(r.row, &tfield_font_12b, col::INK, "");
         lv_obj_set_pos(r.dist, 4, 16);
+        r.arrow = lv_image_create(r.row); // hacia dónde está, girada según el rumbo
+        lv_image_set_src(r.arrow, &tfield_picto_arrow);
+        lv_image_set_pivot(r.arrow, 10, 10);
+        lv_image_set_scale(r.arrow, 150); // 20 px → 12 px
+        lv_obj_set_style_image_recolor_opa(r.arrow, LV_OPA_COVER, 0);
         r.alt = label(r.row, &tfield_font_12, col::INK, "");
         r.heard = nullptr;
         team_rows_.push_back(r);
@@ -422,13 +444,66 @@ void HomeScreen::set_team(const std::vector<TeamNode> &team)
         battery_set(r.bat, n.battery, col::INK);
         signal_set(r.bars, n.stale ? 0 : n.signal, col::INK, n.stale ? 0xE3D3B5 : col::LINE);
         if (n.dist_m >= 0)
-            set_text(r.dist, format_distance(n.dist_m) + " " + cardinal(n.bearing_deg));
+            set_text(r.dist, format_distance(n.dist_m));
         else
             set_text(r.dist, tr("sin posici\xC3\xB3n"));
+        show(r.arrow, n.dist_m >= 0);
+        if (n.dist_m >= 0) {
+            int32_t rot = (int32_t)(((n.bearing_deg % 360) + 360) % 360) * 10;
+            if (lv_image_get_rotation(r.arrow) != rot)
+                lv_image_set_rotation(r.arrow, rot);
+            uint32_t ac = n.stale ? col::AMBER : n.color;
+            if (lv_color_to_u32(lv_obj_get_style_image_recolor(r.arrow, LV_PART_MAIN)) != lv_color_to_u32(c(ac)))
+                lv_obj_set_style_image_recolor(r.arrow, c(ac), 0); // solo si cambia (redibuja)
+            ui::align_to(r.arrow, r.dist, LV_ALIGN_OUT_RIGHT_MID, -2, 0);
+        }
         set_text(r.alt, n.has_alt && n.dist_m >= 0 ? format_alt_diff(n.alt_diff_m) : "");
-        ui::align_to(r.alt, r.dist, LV_ALIGN_OUT_RIGHT_MID, 4, 0);
+        ui::align_to(r.alt, n.dist_m >= 0 ? r.arrow : r.dist, LV_ALIGN_OUT_RIGHT_MID, n.dist_m >= 0 ? -2 : 4, 0);
     }
+    set_radar(team);
     rebuild_focus();
+}
+
+// Radar de la ficha Mapa: cada compañero con posición, en su rumbo y a una distancia en escala
+// logarítmica (los cercanos no quedan pegados al centro); el anillo de afuera es el más lejano.
+// Sin nadie con posición, el dibujo del mapa.
+void HomeScreen::set_radar(const std::vector<TeamNode> &team)
+{
+    int32_t far = 0;
+    size_t n = 0;
+    for (auto &t : team)
+        if (t.dist_m >= 0) {
+            far = std::max(far, t.dist_m);
+            n++;
+        }
+    show(radar_, n > 0);
+    show(map_picto_, n == 0);
+    while (radar_dots_.size() < n) {
+        lv_obj_t *d = box(radar_, 0, 0, 8, 8, col::INK);
+        lv_obj_set_style_radius(d, LV_RADIUS_CIRCLE, 0);
+        border(d, col::SURF, 2); // anillo claro: se ve aunque el color sea el de la ficha
+        radar_dots_.push_back(d);
+    }
+    while (radar_dots_.size() > n) {
+        lv_obj_delete(radar_dots_.back());
+        radar_dots_.pop_back();
+    }
+    size_t i = 0;
+    for (auto it = team.rbegin(); it != team.rend(); ++it) { // el más cercano queda encima
+        const TeamNode &t = *it;
+        if (t.dist_m < 0)
+            continue;
+        float r = far > 0 ? std::log1p(t.dist_m / 250.0f) / std::log1p(far / 250.0f) * (RAD_R - 1) : 0.0f;
+        r = std::max(r, 5.0f); // fuera del punto propio
+        float a = t.bearing_deg * 3.14159265f / 180.0f;
+        int32_t x = RAD_R + (int32_t)std::lround(r * std::sin(a)), y = RAD_R - (int32_t)std::lround(r * std::cos(a));
+        lv_obj_t *d = radar_dots_[i++];
+        lv_obj_set_pos(d, x - 4, y - 4);
+        set_bg(d, t.color);
+        lv_opa_t op = t.stale ? LV_OPA_50 : LV_OPA_COVER;
+        if (lv_obj_get_style_bg_opa(d, LV_PART_MAIN) != op)
+            lv_obj_set_style_bg_opa(d, op, 0);
+    }
 }
 
 void HomeScreen::set_chats(const std::vector<Chat> &chats)
