@@ -501,7 +501,7 @@ void HomeScreen::set_radar(const std::vector<TeamNode> &team)
         int32_t x = RAD_R + (int32_t)std::lround(r * std::sin(a)), y = RAD_R - (int32_t)std::lround(r * std::cos(a));
         lv_obj_t *d = radar_dots_[i++];
         lv_obj_set_pos(d, x - 4, y - 4);
-        set_bg(d, t.color);
+        set_bg(d, t.color == col::GREEN ? col::SURF : t.color); // del color de la ficha: blanco
         lv_opa_t op = t.stale ? LV_OPA_50 : LV_OPA_COVER;
         if (lv_obj_get_style_bg_opa(d, LV_PART_MAIN) != op)
             lv_obj_set_style_bg_opa(d, op, 0);
