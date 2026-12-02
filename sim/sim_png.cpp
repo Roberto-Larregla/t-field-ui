@@ -298,6 +298,27 @@ int main(int argc, char **argv)
     render(out + "/compartir_equipo.raw");
     app.handle_key(LV_KEY_ESC);
 
+    // Conversación con mensajes de los dos lados
+    {
+        tfield::Message m;
+        m.mine = true;
+        m.time = "14:33";
+        m.text = "Vamos para all\xC3\xA1, llegamos en 20 min";
+        m.status = "Entregado";
+        app.add_message("geo2", m);
+        tfield::Message r;
+        r.from = "GEO2";
+        r.from_color = tfield::col::PURPLE;
+        r.time = "14:34";
+        r.text = "Perfecto, los esperamos";
+        app.add_message("geo2", r);
+        app.show(tfield::ScreenId::Messages);
+        app.open_chat("geo2");
+        app.messages_screen.show_chat("geo2");
+        render(out + "/mensajes_conversacion.raw");
+        app.show(tfield::ScreenId::Home);
+    }
+
     // Inicio: de noche, sin ruta en curso, y sin posición (sin barra de luz)
     app.show(tfield::ScreenId::Home);
     app.stop_recording();

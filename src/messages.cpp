@@ -549,6 +549,23 @@ void MessagesScreen::add_bubble(const Message &m)
     lv_obj_set_style_pad_row(b, 2, 0);
     if (!m.mine)
         border(b, col::LINE, 1);
+    // colita: un cuadrado girado 45° sobre el borde de abajo (la mitad de arriba tapa el borde
+    // de la burbuja; la de abajo asoma). A la izquierda los demás, a la derecha los tuyos.
+    lv_obj_set_style_pad_bottom(line, 6, 0);
+    lv_obj_add_flag(b, LV_OBJ_FLAG_OVERFLOW_VISIBLE);
+    lv_obj_add_event_cb( // la burbuja deja dibujar a sus hijos hasta 7 px afuera (la colita)
+        b, [](lv_event_t *e) { lv_event_set_ext_draw_size(e, 7); }, LV_EVENT_REFR_EXT_DRAW_SIZE, nullptr);
+    lv_obj_refresh_ext_draw_size(b);
+    lv_obj_t *tail = box(b, 0, 0, 8, 8, m.mine ? col::BLUE : col::SURF);
+    lv_obj_add_flag(tail, LV_OBJ_FLAG_FLOATING); // fuera del orden en columna de la burbuja
+    lv_obj_set_style_transform_pivot_x(tail, 4, 0);
+    lv_obj_set_style_transform_pivot_y(tail, 4, 0);
+    lv_obj_set_style_transform_rotation(tail, 450, 0);
+    if (!m.mine) {
+        border(tail, col::LINE, 1);
+        lv_obj_set_style_border_side(tail, (lv_border_side_t)(LV_BORDER_SIDE_RIGHT | LV_BORDER_SIDE_BOTTOM), 0);
+    }
+    lv_obj_align(tail, m.mine ? LV_ALIGN_BOTTOM_RIGHT : LV_ALIGN_BOTTOM_LEFT, m.mine ? -6 : 6, 8);
 
     if (!m.mine) {
         lv_obj_t *meta = box(b, 0, 0, 10, 10, col::SURF);
