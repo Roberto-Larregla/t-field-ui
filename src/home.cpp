@@ -1,9 +1,10 @@
 // Pantalla de inicio "Mosaico": cabecera con hora y barra de luz del día, y fichas de color
 // que a la vez son los accesos (1 Mensajes, 2 Equipo, 3 Mapa, 4 Ajustes) más el SOS.
 //
-//   0 ┌  14:32       5 h 54 de luz (o de noche)  EQ1 ┐
-//     │ vie 20 nov  ▬▬▬▬▬▬▬▬▬|▬▬▬▬▬▬   ▭ 82% GPS 9 │
-//     │             06:27          20:26             │
+//   0 ┌  14:32         ╭──☀───╮          EQ1 ┐    de día: el arco del sol, de la salida a la
+//     │              ╭╯ 5 h 54 ╰╮                │   puesta; el sol marca la hora (ámbar lo que
+//     │ vie 20 nov  06:28 de luz 20:26 ▭ 82% GPS 9│   queda). De noche el arco se da vuelta (valle)
+//     │                                            │   y lo recorre la luna.
 //  42 ├ 1 Mensajes ─────────────┬ 2 Equipo ─────────┤
 //     │ chats (3 a la vista)     │ equipo (3 a la    │
 //     │                          │ vista)            │
@@ -16,6 +17,7 @@
 #include "tfield/format.h"
 #include "tfield/ui.h"
 
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 
@@ -40,8 +42,14 @@ static constexpr int32_t SIDE_X = RIGHT_X + MAP_W + GAP, SIDE_W = SCREEN_W - GAP
 static constexpr int32_t BAND_H = 18; // franja de color con número, dibujo y nombre
 static constexpr int32_t ROW_H = 32;  // fila de chat o de equipo (2 renglones)
 static constexpr int32_t CLOCK_X = 4, CLOCK_W = 72;  // hora (la más ancha mide 68 px), fecha debajo
-static constexpr int32_t BAR_X = 78, BAR_W = 134;    // barra de luz, centrada bajo lo que queda
-static constexpr int32_t BAR_Y = 17;     // y bajo ella, en una línea: fecha, horas y GPS (y=25)
+static constexpr int32_t BAR_X = 78, BAR_W = 134;    // columna del arco de luz
+static constexpr int32_t SKY_CX = BAR_X + BAR_W / 2; // centro del arco
+static constexpr int32_t SKY_HALF = 58;              // media cuerda: los extremos tocan el horizonte
+static constexpr int32_t SKY_RISE = 18;              // altura del arco sobre (o bajo) el horizonte
+static constexpr int32_t SKY_R = (SKY_HALF * SKY_HALF + SKY_RISE * SKY_RISE) / (2 * SKY_RISE);
+static constexpr int32_t DAY_HZ = 23;   // horizonte de día: arco arriba; horas y "de luz" debajo (y=25)
+static constexpr int32_t NIGHT_HZ = 16; // de noche: horas y "de noche" arriba; valle debajo
+static constexpr int32_t SUN_D = 11;    // diámetro del sol (o la luna), con un anillo del fondo
 
 static const lv_image_dsc_t *picto(int i)
 {
@@ -121,20 +129,28 @@ void HomeScreen::create(App *app)
     lv_obj_set_pos(date_, CLOCK_X - 2, 25);
     lv_obj_set_width(date_, CLOCK_W + 4);
     lv_obj_set_style_text_align(date_, LV_TEXT_ALIGN_CENTER, 0);
-    // columna 2: luz (o noche) que queda y, centrada debajo, la barra de la salida a la
-    // puesta del sol: gris lo que pasó, ámbar lo que queda; bajo sus extremos, las horas
-    daylight_ = label(top, &tfield_font_12b, col::AMBER, "");
-    // ancho justo al texto (al cambiar el minuto se redibuja solo eso), centrado sobre la barra
-    ui::align(daylight_, LV_ALIGN_TOP_MID, BAR_X + BAR_W / 2 - SCREEN_W / 2, 2);
-    bar_ = box(top, BAR_X, BAR_Y, BAR_W, 6, col::LINE);
-    lv_obj_set_style_radius(bar_, 3, 0);
-    lv_obj_set_style_clip_corner(bar_, true, 0);
-    bar_left_ = box(bar_, 0, 0, 0, 6, col::AMBER);
-    now_mark_ = box(top, BAR_X, BAR_Y - 2, 2, 10, col::INK);
+    // columna 2: el arco del día (o de la noche), lo que queda de luz dentro y las horas en
+    // los extremos. Un arco de LVGL de radio grande: el borde de la cabecera recorta el resto.
+    sky_ = lv_arc_create(top);
+    lv_obj_remove_style_all(sky_);
+    lv_obj_remove_flag(sky_, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_size(sky_, 2 * SKY_R, 2 * SKY_R);
+    for (lv_part_t part : {LV_PART_MAIN, LV_PART_INDICATOR}) {
+        lv_obj_set_style_arc_width(sky_, 3, part);
+        lv_obj_set_style_arc_rounded(sky_, true, part);
+    }
+    lv_obj_set_style_arc_color(sky_, c(col::LINE), LV_PART_MAIN);
+    horizon_ = box(top, SKY_CX - SKY_HALF - 6, DAY_HZ, 2 * SKY_HALF + 12, 1, col::LINE);
+    sun_ = box(top, 0, 0, SUN_D, SUN_D, col::AMBER);
+    lv_obj_set_style_radius(sun_, LV_RADIUS_CIRCLE, 0);
+    lv_obj_set_style_border_width(sun_, 2, 0);
+    lv_obj_set_style_border_color(sun_, c(col::SURF), 0);
+    moon_cut_ = box(sun_, 3, -1, SUN_D - 5, SUN_D - 5, col::SURF); // la sombra que hace la media luna
+    lv_obj_set_style_radius(moon_cut_, LV_RADIUS_CIRCLE, 0);
+    daylight_ = label(top, &tfield_font_14b, col::AMBER, "");
+    dl_unit_ = label(top, &tfield_font_12, col::INK2, "");
     rise_ = label(top, &tfield_font_12, col::INK2, "");
-    lv_obj_set_pos(rise_, BAR_X, BAR_Y + 8);
     set_ = label(top, &tfield_font_12, col::INK2, "");
-    lv_obj_set_pos(set_, BAR_X, BAR_Y + 8);
     lv_obj_set_width(set_, BAR_W);
     lv_obj_set_style_text_align(set_, LV_TEXT_ALIGN_RIGHT, 0);
     // columna 3: nodo propio, batería y GPS
@@ -262,32 +278,21 @@ void HomeScreen::set_status(const Status &s)
         left = now >= set ? 1440 - now + rise : rise - now;
         left = LV_CLAMP(0, left, span);
     }
-    if (sun && day) {
-        set_text(daylight_, format_daylight(left) + tr(" de luz"));
-        set_color(daylight_, col::AMBER);
-    } else if (sun) {
-        set_text(daylight_, format_daylight(left) + tr(" de noche"));
-        set_color(daylight_, col::SLATE);
+    if (sun) {
+        set_text(daylight_, format_daylight(left));
+        set_color(daylight_, day ? col::AMBER : col::SLATE);
+        set_text(dl_unit_, day ? tr("de luz") : tr("de noche"));
+        set_text(rise_, day ? s.sunrise : s.sunset); // extremos del tramo
+        set_text(set_, day ? s.sunset : s.sunrise);
     } else {
         set_text(daylight_, s.daylight_min == 0 ? tr("Noche") : tr("Sin posici\xC3\xB3n"));
         set_color(daylight_, col::INK2);
+        ui::align(daylight_, LV_ALIGN_TOP_MID, SKY_CX - SCREEN_W / 2, 11); // sin dibujo: al medio
     }
-    ui::align(daylight_, LV_ALIGN_TOP_MID, BAR_X + BAR_W / 2 - SCREEN_W / 2, sun ? 2 : 13); // sin barra: al medio
-    show(rise_, sun);
-    show(set_, sun);
-    show(bar_, sun);
-    show(now_mark_, sun);
-    if (sun) {
-        set_text(rise_, day ? s.sunrise : s.sunset); // extremos del tramo
-        set_text(set_, day ? s.sunset : s.sunrise);
-        int32_t w = LV_CLAMP(0, left * BAR_W / span, BAR_W);
-        set_bg(bar_left_, day ? col::AMBER : col::SLATE);
-        if (lv_obj_get_x(bar_left_) != BAR_W - w || lv_obj_get_width(bar_left_) != w) {
-            lv_obj_set_pos(bar_left_, BAR_W - w, 0);
-            lv_obj_set_width(bar_left_, w);
-        }
-        lv_obj_set_pos(now_mark_, BAR_X + LV_CLAMP(0, BAR_W - w - 1, BAR_W - 2), BAR_Y - 2);
-    }
+    for (lv_obj_t *o : {sky_, horizon_, sun_, dl_unit_, rise_, set_})
+        show(o, sun);
+    if (sun)
+        place_sky(day, span, left);
 
     set_text(name_, s.short_name);
     snprintf(buf, sizeof(buf), s.gps_fix ? "GPS %u" : "GPS --", s.sats);
@@ -302,6 +307,48 @@ void HomeScreen::set_status(const Status &s)
     ui::align_to(bat_pct_, gps_, LV_ALIGN_OUT_LEFT_MID, -6, 0);
     ui::align_to(bat_, bat_pct_, LV_ALIGN_OUT_LEFT_MID, -3, 0);
     battery_set(bat_, s.battery, col::INK);
+}
+
+// Ubica el arco, el sol (o la luna) y los textos. De día una cúpula sobre el horizonte, de la
+// salida (izquierda) a la puesta; de noche un valle bajo él, de la puesta a la salida. Ámbar (o
+// el color de Ajustes) lo que queda; gris lo que pasó.
+void HomeScreen::place_sky(bool day, int32_t span, int32_t left)
+{
+    static const float HALF = std::asin((float)SKY_HALF / SKY_R) * 180.0f / 3.14159265f; // grados
+    int mode = day ? 1 : 0;
+    int32_t hz = day ? DAY_HZ : NIGHT_HZ;
+    int32_t cy = day ? hz - SKY_RISE + SKY_R : hz + SKY_RISE - SKY_R; // centro del círculo
+    float a0 = day ? 270.0f - HALF : 90.0f + HALF;                 // extremo izquierdo
+    float a1 = day ? 270.0f + HALF : 90.0f - HALF;                 // extremo derecho
+    if (mode != sky_mode_) {
+        sky_mode_ = mode;
+        lv_obj_set_pos(sky_, SKY_CX - SKY_R, cy - SKY_R);
+        if (day)
+            lv_arc_set_bg_angles(sky_, (int32_t)a0, (int32_t)a1 + 1);
+        else
+            lv_arc_set_bg_angles(sky_, (int32_t)a1, (int32_t)a0 + 1);
+        lv_obj_set_style_arc_color(sky_, c(day ? col::AMBER : col::SLATE), LV_PART_INDICATOR);
+        lv_obj_set_y(horizon_, hz);
+        set_bg(sun_, day ? col::AMBER : col::SLATE);
+        show(moon_cut_, !day);
+        // textos: de día el número dentro de la cúpula y debajo "06:28  de luz  20:26";
+        // de noche "20:26  de noche  06:28" arriba y el número dentro del valle
+        int32_t row = day ? 25 : 0;
+        lv_obj_set_pos(rise_, BAR_X, row);
+        lv_obj_set_pos(set_, BAR_X, row);
+        ui::align(dl_unit_, LV_ALIGN_TOP_MID, SKY_CX - SCREEN_W / 2, row);
+        ui::align(daylight_, LV_ALIGN_TOP_MID, SKY_CX - SCREEN_W / 2, day ? 8 : 14);
+    }
+    float f = span > 0 ? 1.0f - (float)LV_CLAMP(0, left, span) / span : 0.0f; // fracción que pasó
+    float a = a0 + f * (a1 - a0);
+    if (day)
+        lv_arc_set_angles(sky_, (int32_t)a, (int32_t)a1 + 1);
+    else
+        lv_arc_set_angles(sky_, (int32_t)a1, (int32_t)a + 1);
+    float rad = a * 3.14159265f / 180.0f;
+    int32_t sx = SKY_CX + (int32_t)std::lround(SKY_R * std::cos(rad));
+    int32_t sy = cy + (int32_t)std::lround(SKY_R * std::sin(rad));
+    lv_obj_set_pos(sun_, sx - SUN_D / 2, sy - SUN_D / 2);
 }
 
 void HomeScreen::set_recording(bool on)

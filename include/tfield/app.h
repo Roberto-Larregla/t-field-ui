@@ -62,7 +62,10 @@ class HomeScreen {
                    const char *title, lv_obj_t **right);
 
     App *app_ = nullptr;
-    lv_obj_t *clock_, *date_, *daylight_, *rise_, *set_, *bar_, *bar_left_, *now_mark_;
+    lv_obj_t *clock_, *date_, *daylight_, *dl_unit_, *rise_, *set_;
+    lv_obj_t *sky_, *horizon_, *sun_, *moon_cut_; // arco del sol (de día) o de la noche
+    int sky_mode_ = -1;                             // 1 día (cúpula), 0 noche (valle), -1 sin dibujo
+    void place_sky(bool day, int32_t span, int32_t left);
     lv_obj_t *name_, *bat_, *bat_pct_, *gps_;
     lv_obj_t *team_count_, *team_list_, *chat_badge_, *chat_list_, *team_empty_ = nullptr;
     lv_obj_t *quick_label_, *rec_label_ = nullptr, *rec_dot_ = nullptr;
