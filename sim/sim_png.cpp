@@ -324,6 +324,10 @@ int main(int argc, char **argv)
     app.stop_recording();
     app.set_status(demo::status(21, 40));
     render(out + "/inicio_noche.raw");
+    tfield::Status low = demo::status(14, 32); // batería propia a media carga: ámbar
+    low.battery = 34;
+    app.set_status(low);
+    render(out + "/inicio_bateria.raw");
     tfield::Status st = demo::status(14, 32);
     st.daylight_min = -1;
     st.gps_fix = false;

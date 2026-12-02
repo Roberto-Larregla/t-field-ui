@@ -494,7 +494,7 @@ void TeamScreen::rebuild_list()
         }
         // batería: barra (roja bajo 20 %) y porcentaje
         int pct = n.battery > 100 ? 100 : n.battery;
-        set_bg(r.bat_fill, pct >= 0 && pct < 20 ? col::RED : col::INK);
+        set_bg(r.bat_fill, battery_ink(pct, col::INK));
         set_w(r.bat_fill, pct < 0 ? 0 : 104 * pct / 100);
         char pb[12];
         if (n.battery > 100) // 101: llena o cargando (la T-Deck no sabe si está enchufada)
@@ -504,7 +504,7 @@ void TeamScreen::rebuild_list()
         else
             snprintf(pb, sizeof(pb), "--");
         set_text(r.pct, pb);
-        set_color(r.pct, pct >= 0 && pct < 20 ? col::RED : col::INK);
+        set_color(r.pct, battery_ink(pct, col::INK));
         ui::align(r.pct, LV_ALIGN_TOP_RIGHT, -5, 60);
         signal_set(r.bars, n.stale ? 0 : n.signal, col::INK, n.stale ? 0xE3D3B5 : col::LINE);
         set_text(r.hops, format_hops(n.hops));
@@ -652,7 +652,7 @@ void TeamScreen::refresh_detail()
         set_text(d_tval_[1], "--");
     uint32_t bbg = n->battery < 0 ? col::SURF : n->battery < 20 ? 0xFCEBEB : n->battery < 40 ? col::AMBER_BG : 0xEAF3DE;
     set_bg(d_tile_[1], bbg);
-    set_color(d_tval_[1], n->battery >= 0 && n->battery < 20 ? col::RED : col::INK);
+    set_color(d_tval_[1], battery_ink(n->battery, col::INK));
     // señal: SNR grande, RSSI chico
     snprintf(buf, sizeof(buf), "%s%d dBm", n->rssi < 0 ? "\xE2\x88\x92" : "", std::abs(n->rssi));
     set_text(d_tlbl_[2], tr("se\xC3\xB1" "al \xC2\xB7 ") + std::string(buf));

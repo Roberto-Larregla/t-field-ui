@@ -51,6 +51,8 @@ void regroup(lv_group_t *g, const std::vector<lv_obj_t *> &objs);
 // Batería pequeña (12x7) con relleno proporcional.
 lv_obj_t *battery(lv_obj_t *parent, int32_t x, int32_t y);
 void battery_set(lv_obj_t *bat, int8_t pct, uint32_t ink);
+// color de la batería según la carga: rojo bajo 20 %, ámbar bajo 40 %, si no "ink"
+uint32_t battery_ink(int pct, uint32_t ink);
 
 // 4 barras de señal (11x9).
 lv_obj_t *signal_bars(lv_obj_t *parent, int32_t x, int32_t y);

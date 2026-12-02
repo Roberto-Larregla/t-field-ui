@@ -324,6 +324,7 @@ void HomeScreen::set_status(const Status &s)
     ui::align_to(bat_pct_, gps_, LV_ALIGN_OUT_LEFT_MID, -6, 0);
     ui::align_to(bat_, bat_pct_, LV_ALIGN_OUT_LEFT_MID, -3, 0);
     battery_set(bat_, s.battery, col::INK);
+    set_color(bat_pct_, battery_ink(s.battery, col::INK));
 }
 
 // Ubica el arco, el sol (o la luna) y los textos. De día una cúpula sobre el horizonte, de la
@@ -442,6 +443,7 @@ void HomeScreen::set_team(const std::vector<TeamNode> &team)
         ui::align_to(r.bat, r.pct, LV_ALIGN_OUT_LEFT_MID, -2, 1);
         ui::align_to(r.bars, r.bat, LV_ALIGN_OUT_LEFT_MID, -4, -1);
         battery_set(r.bat, n.battery, col::INK);
+        set_color(r.pct, battery_ink(n.battery, col::INK));
         signal_set(r.bars, n.stale ? 0 : n.signal, col::INK, n.stale ? 0xE3D3B5 : col::LINE);
         if (n.dist_m >= 0)
             set_text(r.dist, format_distance(n.dist_m));

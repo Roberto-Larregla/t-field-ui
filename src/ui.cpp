@@ -352,11 +352,18 @@ void battery_set(lv_obj_t *bat, int8_t pct, uint32_t ink)
     int32_t w = pct < 0 ? 0 : (pct * 7 + 50) / 100;
     if (pct > 0 && w == 0)
         w = 1;
-    uint32_t fc = (pct >= 0 && pct < 20) ? col::RED : ink;
-    set_border_color(shell, ink);
-    set_bg(nub, ink);
+    uint32_t fc = battery_ink(pct, ink); // la pila entera toma el color de la carga
+    set_border_color(shell, fc);
+    set_bg(nub, fc);
     set_bg(fill, fc);
     lv_obj_set_width(fill, w);
+}
+
+uint32_t battery_ink(int pct, uint32_t ink)
+{
+    if (pct < 0 || pct > 100)
+        return ink;
+    return pct < 20 ? col::RED : pct < 40 ? col::AMBER : ink;
 }
 
 lv_obj_t *signal_bars(lv_obj_t *parent, int32_t x, int32_t y)
