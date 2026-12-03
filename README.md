@@ -6,7 +6,7 @@
 
 **English** · [Español](README.es.md)
 
-[![Tests](https://github.com/Roberto-Larregla/t-field-ui/actions/workflows/correr-pruebas.yml/badge.svg)](https://github.com/Roberto-Larregla/t-field-ui/actions/workflows/correr-pruebas.yml)
+[![Tests](https://github.com/Roberto-Larregla/t-field-ui/actions/workflows/pruebas-ui.yml/badge.svg)](https://github.com/Roberto-Larregla/t-field-ui/actions/workflows/pruebas-ui.yml)
 [![Firmware](https://github.com/Roberto-Larregla/t-field-ui/actions/workflows/compilar-firmware.yml/badge.svg)](https://github.com/Roberto-Larregla/t-field-ui/actions/workflows/compilar-firmware.yml)
 
 A field user interface for the **LILYGO T-Deck Plus** running **Meshtastic**: messaging, a map with UTM coordinates, GPX tracks, team tracking and SOS. It replaces the standard Meshtastic screen interface and works with any other Meshtastic node, the phone app and repeaters.
@@ -19,7 +19,7 @@ The interface comes in **English and Spanish**, with a **light, dark or automati
 
 ## Features
 
-- **Home:** colored tiles that are also the shortcuts (1 Messages, 2 Team, 3 Map, 4 Settings, SOS). Time, a daylight bar from sunrise to sunset, own battery and GPS; distance, bearing, height difference, battery and signal for each teammate; latest chats and quick replies; the Map tile shows when a track is being recorded.
+- **Home:** colored tiles that are also the shortcuts (1 Messages, 2 Team, 3 Map, 4 Settings, SOS). Time; the sun's arc from sunrise to sunset (at night, the moon's); own battery and GPS; distance, an arrow pointing to each teammate, height difference, battery and signal; latest chats and quick replies; the Map tile shows when a track is being recorded.
 - **Messages:** one tab per chat or channel (switch with ← →), a full-width conversation showing how far away the sender is, one-tap quick replies (the pencil edits them; long-press one to edit it), a byte counter (Meshtastic's real limit) and shared waypoints you can open on the map. Delete one chat's messages (press twice; the tab stays), all chats, or messages older than 1, 7 or 30 days.
 - **Map:** base map tiles from the SD card or a UTM grid; waypoints (P1, P2…), recorded GPX tracks (R1, R2…; "Record" asks for a second tap), a multi-segment ruler and each teammate's trail. It stays clean, with no names on top: tap a marker (or step through them with ← →) to get its card with distance and height difference, and the **layers** button shows or hides each layer (my team, other mesh nodes, shared points, my points) and picks which ones carry names, per layer or, inside a layer, one by one. Whoever is out of view shows up at the edge with an arrow.
 - **Team:** a tile per teammate with distance and bearing (arrow), height difference, battery and signal; "my team" and the whole mesh, scrolling down when they don't fit (with "5–8 of 12"); a card for each node with its actions, request positions from everyone, and traceroute.
@@ -140,7 +140,7 @@ Settings is tile 4 on the home screen (or the `4` key).
 
 - `include/tfield/`, `src/`: the interface (C++17, LVGL 9). It knows nothing about Meshtastic: an adapter fills its data (`set_team`, `add_message`, `set_position`…) and answers its hooks (`on_send_text`, `on_sos`, `on_settings`, `on_save_file`…).
 - The adapter is [`TFieldView`](https://github.com/Roberto-Larregla/device-ui/blob/master/source/graphics/TFT/TFieldView.cpp) in the device-ui fork. The fork's `library.json` pins the T-Field UI commit it uses.
-- `sim/` and `tests/`: a simulator and automated tests, built with CMake. They run on every push ([Tests](https://github.com/Roberto-Larregla/t-field-ui/actions/workflows/correr-pruebas.yml)). [Firmware](https://github.com/Roberto-Larregla/t-field-ui/actions/workflows/compilar-firmware.yml) builds the T-Deck firmware with the current code; a `vX.Y` tag (or running it by hand with the version) also publishes the version in [Releases](https://github.com/Roberto-Larregla/t-field-ui/releases) with its `.factory.bin`. [Web simulator](https://github.com/Roberto-Larregla/t-field-ui/actions/workflows/compilar-simulador.yml) leaves the browser simulator in the `simulador` branch.
+- `sim/` and `tests/`: a simulator and automated tests, built with CMake. They run on every push ([Tests](https://github.com/Roberto-Larregla/t-field-ui/actions/workflows/pruebas-ui.yml)). [Firmware](https://github.com/Roberto-Larregla/t-field-ui/actions/workflows/compilar-firmware.yml) builds the T-Deck firmware with the current code; a `vX.Y` tag (or running it by hand with the version) also publishes the version in [Releases](https://github.com/Roberto-Larregla/t-field-ui/releases) with its `.factory.bin`. [Web simulator](https://github.com/Roberto-Larregla/t-field-ui/actions/workflows/simulador-web.yml) leaves the browser simulator in the `simulador` branch.
 - Limits sized for the T-Deck (ESP32-S3, 8 MB PSRAM): 60 messages per chat and 600 in total, a 200-point trail per teammate, 10 base-map tiles in memory. Only what changes is redrawn.
 
 <details>

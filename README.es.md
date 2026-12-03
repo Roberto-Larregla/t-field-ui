@@ -6,7 +6,7 @@
 
 [English](README.md) · **Español**
 
-[![Pruebas](https://github.com/Roberto-Larregla/t-field-ui/actions/workflows/correr-pruebas.yml/badge.svg)](https://github.com/Roberto-Larregla/t-field-ui/actions/workflows/correr-pruebas.yml)
+[![Pruebas](https://github.com/Roberto-Larregla/t-field-ui/actions/workflows/pruebas-ui.yml/badge.svg)](https://github.com/Roberto-Larregla/t-field-ui/actions/workflows/pruebas-ui.yml)
 [![Firmware](https://github.com/Roberto-Larregla/t-field-ui/actions/workflows/compilar-firmware.yml/badge.svg)](https://github.com/Roberto-Larregla/t-field-ui/actions/workflows/compilar-firmware.yml)
 
 Interfaz de terreno para la **LILYGO T-Deck Plus** con **Meshtastic**: mensajes, mapa con coordenadas UTM, rutas GPX, seguimiento del equipo y SOS. Reemplaza la interfaz de pantalla estándar de Meshtastic y funciona con cualquier otro nodo Meshtastic, la app del teléfono y los repetidores.
@@ -19,7 +19,7 @@ La interfaz está en **español e inglés**, con tema **claro, oscuro o automát
 
 ## Qué hace
 
-- **Inicio:** fichas de color que son también los accesos (1 Mensajes, 2 Equipo, 3 Mapa, 4 Ajustes, SOS). Hora, barra de luz del día de la salida a la puesta del sol, batería y GPS propios; distancia, rumbo, diferencia de altura, batería y señal de cada compañero; últimos chats y respuestas rápidas; la ficha Mapa avisa cuando se está grabando una ruta.
+- **Inicio:** fichas de color que son también los accesos (1 Mensajes, 2 Equipo, 3 Mapa, 4 Ajustes, SOS). Hora; el arco del sol de la salida a la puesta (de noche, el de la luna); batería y GPS propios; distancia, flecha hacia cada compañero, diferencia de altura, batería y señal; últimos chats y respuestas rápidas; la ficha Mapa avisa cuando se está grabando una ruta.
 - **Mensajes:** cada chat o canal en una pestaña (se cambia con ← →), conversación a todo el ancho con la distancia de quien escribe, respuestas rápidas a un toque (el lápiz las edita; mantener una abre el editor en esa), contador de bytes (el límite de Meshtastic) y puntos compartidos que se abren en el mapa. Borrar los mensajes de un chat (dos pulsaciones; la pestaña queda), de todos, o los mensajes de más de 1, 7 o 30 días.
 - **Mapa:** mapa base desde la tarjeta SD o cuadrícula UTM; puntos (P1, P2…), rutas grabadas en GPX (R1, R2…; «Grabar» pide un segundo toque), regla de varios tramos y rastro de cada compañero. Va limpio, sin nombres encima: al tocar un marcador (o recorrerlos con ← →) aparece su ficha con distancia y desnivel, y el botón de **capas** muestra u oculta cada capa (mi equipo, otros nodos de la red, puntos compartidos, mis puntos) y elige cuáles llevan nombre, por capa o, dentro de una, uno por uno. Quien está fuera de la vista aparece en el borde con una flecha.
 - **Equipo:** una ficha por compañero con distancia y rumbo (flecha), desnivel, batería y señal; «Mi equipo» y toda la red, que se deslizan hacia abajo cuando no caben (con "5–8 de 12"); ficha de cada nodo con sus acciones, pedir posiciones a todos y ruta de señal.
@@ -140,7 +140,7 @@ Ajustes es la ficha 4 del inicio (o la tecla `4`).
 
 - `include/tfield/`, `src/`: la interfaz (C++17, LVGL 9). No sabe nada de Meshtastic: un adaptador llena sus datos (`set_team`, `add_message`, `set_position`…) y responde a sus ganchos (`on_send_text`, `on_sos`, `on_settings`, `on_save_file`…).
 - El adaptador es [`TFieldView`](https://github.com/Roberto-Larregla/device-ui/blob/master/source/graphics/TFT/TFieldView.cpp), en el fork de device-ui. El `library.json` del fork fija el commit de T-Field UI que usa.
-- `sim/` y `tests/`: un simulador y pruebas automáticas, con CMake. Corren en cada push ([Pruebas](https://github.com/Roberto-Larregla/t-field-ui/actions/workflows/correr-pruebas.yml)). [Firmware](https://github.com/Roberto-Larregla/t-field-ui/actions/workflows/compilar-firmware.yml) compila el firmware de la T-Deck con el código actual; con una etiqueta `vX.Y` (o al lanzarlo a mano con la versión) publica además la versión en [Releases](https://github.com/Roberto-Larregla/t-field-ui/releases) con su `.factory.bin`. [Simulador web](https://github.com/Roberto-Larregla/t-field-ui/actions/workflows/compilar-simulador.yml) deja el simulador del navegador en la rama `simulador`.
+- `sim/` y `tests/`: un simulador y pruebas automáticas, con CMake. Corren en cada push ([Pruebas](https://github.com/Roberto-Larregla/t-field-ui/actions/workflows/pruebas-ui.yml)). [Firmware](https://github.com/Roberto-Larregla/t-field-ui/actions/workflows/compilar-firmware.yml) compila el firmware de la T-Deck con el código actual; con una etiqueta `vX.Y` (o al lanzarlo a mano con la versión) publica además la versión en [Releases](https://github.com/Roberto-Larregla/t-field-ui/releases) con su `.factory.bin`. [Simulador web](https://github.com/Roberto-Larregla/t-field-ui/actions/workflows/simulador-web.yml) deja el simulador del navegador en la rama `simulador`.
 - Límites pensados para la T-Deck (ESP32-S3, 8 MB de PSRAM): 60 mensajes por chat y 600 en total, rastro de 200 puntos por compañero, 10 teselas del mapa base en memoria. Solo se redibuja lo que cambia.
 
 <details>
