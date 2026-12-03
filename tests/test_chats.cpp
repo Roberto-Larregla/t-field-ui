@@ -310,3 +310,24 @@ APP_TEST(mensajes_pestanas_y_respuestas)
     th::key(LV_KEY_LEFT);
     CHECK_EQ(app->messages_screen.current, first);
 }
+
+// Un "Borrar" guardado en el firmware se vuelve a leer al arrancar: el chat queda vacío,
+// sin pedirle al firmware que borre otra vez
+APP_TEST(borrar_al_restaurar_vacia_sin_avisar)
+{
+    int avisos = 0;
+    app->on_clear_chat = [&](const std::string &, bool) { avisos++; };
+    Message m;
+    m.mine = true;
+    m.text = "hola canal";
+    m.status = "Enviado";
+    app->add_message("longfast", m);
+    CHECK(!app->messages("longfast").empty());
+    app->drop_messages("longfast");
+    CHECK(app->messages("longfast").empty());
+    CHECK_EQ(avisos, 0);
+    bool sigue = false;
+    for (auto &c : app->chats())
+        sigue |= c.id == "longfast";
+    CHECK(sigue); // el canal queda, vacío
+}

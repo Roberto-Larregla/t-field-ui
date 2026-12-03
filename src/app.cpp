@@ -1846,7 +1846,7 @@ void App::edit_quick(int i)
 }
 
 // ------------------------------------------------------------- borrar chats
-void App::forget_chat(const std::string &chat_id, bool remove)
+void App::forget_chat(const std::string &chat_id, bool remove, bool notify)
 {
     messages_.erase(chat_id);
     msg_rev_[chat_id]++;
@@ -1858,7 +1858,7 @@ void App::forget_chat(const std::string &chat_id, bool remove)
                 it->preview.clear(), it->time.clear(), it->unread = 0;
             break;
         }
-    if (on_clear_chat)
+    if (notify && on_clear_chat)
         on_clear_chat(chat_id, remove);
     if (remove && messages_screen.current == chat_id)
         messages_screen.current = chats_.empty() ? std::string() : chats_.front().id;
@@ -1875,6 +1875,16 @@ void App::delete_chat(const std::string &chat_id)
     forget_chat(chat_id, false);
     publish_chats();
     messages_screen.show_chat(messages_screen.current);
+}
+
+void App::drop_messages(const std::string &chat_id)
+{
+    if (!messages_.count(chat_id))
+        return;
+    forget_chat(chat_id, false, false);
+    publish_chats();
+    if (messages_screen.current == chat_id)
+        messages_screen.show_chat(chat_id);
 }
 
 void App::clear_all_chats()

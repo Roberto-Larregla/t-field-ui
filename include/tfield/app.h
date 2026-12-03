@@ -387,6 +387,9 @@ class App {
     // Borrar: un canal queda vacío; un chat directo desaparece (vuelve al escribirle desde
     // Equipo › ficha › Mensaje, o cuando el otro escriba)
     void delete_chat(const std::string &chat_id);
+    // Vacía un chat sin avisar al firmware: un "Borrar" que el firmware ya tiene guardado y
+    // vuelve a leer al arrancar
+    void drop_messages(const std::string &chat_id);
     void clear_all_chats();
     void purge_old_messages(); // los de más de Ajustes › Mensajes › días (se llama solo)
     // Rutas
@@ -512,7 +515,7 @@ class App {
     std::map<std::string, uint32_t> msg_added_; // cuenta solo los agregados al final
     uint32_t last_purge_ = 0;
     uint32_t next_msg_id_ = 0;
-    void forget_chat(const std::string &chat_id, bool remove);
+    void forget_chat(const std::string &chat_id, bool remove, bool notify = true);
     Position position_;
     std::vector<Waypoint> waypoints_;
     Track track_;

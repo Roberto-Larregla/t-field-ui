@@ -5,7 +5,7 @@ name: Simulador web
 on:
   push:
     branches: [main]
-    paths: ["src/**", "include/**", "fonts/**", "sim/**", "CMakeLists.txt", ".github/workflows/simulador-web.yml"]
+    paths: ["src/**", "include/**", "fonts/**", "sim/**", "CMakeLists.txt", ".github/workflows/simulador-navegador.yml"]
   workflow_dispatch:
 
 permissions:

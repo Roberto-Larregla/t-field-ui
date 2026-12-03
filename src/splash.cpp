@@ -122,33 +122,39 @@ lv_obj_t *splash_create(lv_obj_t *parent)
     lv_obj_add_event_cb(
         bg, [](lv_event_t *e) { delete static_cast<Segments *>(lv_event_get_user_data(e)); }, LV_EVENT_DELETE, seg);
 
-    // logo: la i de Field es una antena que transmite
+    // logo, "para Meshtastic", la línea y los colores de los accesos: un bloque centrado en la
+    // pantalla (el logo es una antena que transmite: dos capas, letras y ondas)
+    const int32_t sq = 12, gap = 6, w = 5 * sq + 4 * gap;
+    const int32_t logo_h = tfield_logo_ink.header.h, sub_h = lv_font_get_line_height(&tfield_font_14b);
+    const int32_t block_h = logo_h + 8 + sub_h + 6 + 2 + 12 + sq;
+    int32_t y = (SCREEN_H - block_h) / 2;
     lv_obj_t *title = lv_image_create(scr);
     lv_image_set_src(title, &tfield_logo_ink);
     lv_obj_set_style_image_recolor(title, c(col::INK), 0);
     lv_obj_set_style_image_recolor_opa(title, LV_OPA_COVER, 0);
-    ui::align(title, LV_ALIGN_TOP_MID, 0, 50);
+    ui::align(title, LV_ALIGN_TOP_MID, 0, y);
     lv_obj_t *waves = lv_image_create(scr);
     lv_image_set_src(waves, &tfield_logo_acc);
     lv_obj_set_style_image_recolor(waves, c(col::BLUE), 0);
     lv_obj_set_style_image_recolor_opa(waves, LV_OPA_COVER, 0);
-    ui::align(waves, LV_ALIGN_TOP_MID, 0, 50);
+    ui::align(waves, LV_ALIGN_TOP_MID, 0, y);
+    y += logo_h + 8;
     lv_obj_t *sub = label(scr, &tfield_font_14b, col::BLUE, tr("para Meshtastic"));
-    lv_obj_align_to(sub, title, LV_ALIGN_OUT_BOTTOM_MID, 0, 8);
+    ui::align(sub, LV_ALIGN_TOP_MID, 0, y);
+    y += sub_h + 6;
     lv_obj_t *rule = box(scr, 0, 0, 150, 2, col::BLUE);
-    lv_obj_align_to(rule, sub, LV_ALIGN_OUT_BOTTOM_MID, 0, 6);
-    // los colores de los accesos, de firma
-    const uint32_t tiles[] = {col::BLUE, col::PURPLE, col::GREEN, col::SLATE, col::RED};
-    const int32_t sq = 12, gap = 6, w = 5 * sq + 4 * gap;
+    ui::align(rule, LV_ALIGN_TOP_MID, 0, y);
+    y += 2 + 12;
     lv_obj_t *row = box(scr, 0, 0, w, sq, col::BG);
     lv_obj_set_style_bg_opa(row, LV_OPA_TRANSP, 0);
-    lv_obj_align_to(row, rule, LV_ALIGN_OUT_BOTTOM_MID, 0, 12);
+    ui::align(row, LV_ALIGN_TOP_MID, 0, y);
+    const uint32_t tiles[] = {col::BLUE, col::PURPLE, col::GREEN, col::SLATE, col::RED};
     for (int i = 0; i < 5; i++) {
         lv_obj_t *t = box(row, i * (sq + gap), 0, sq, sq, tiles[i]);
         lv_obj_set_style_radius(t, 3, 0);
     }
     lv_obj_t *st = label(scr, &tfield_font_12, col::INK2, tr("Iniciando\xE2\x80\xA6"));
-    ui::align(st, LV_ALIGN_BOTTOM_MID, 0, -26);
+    ui::align(st, LV_ALIGN_BOTTOM_MID, 0, -14);
     lv_obj_t *ver = label(scr, &tfield_font_12, col::INK2, "v" TFIELD_VERSION);
     ui::align(ver, LV_ALIGN_BOTTOM_RIGHT, -8, -6);
     return scr;
