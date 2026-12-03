@@ -3,7 +3,10 @@
 lado), en dos imágenes A8 del mismo tamaño que se apilan: la tinta (letras y antena) y el
 acento (punta y ondas). Se colorean en la pantalla, así sirven para el tema claro y el oscuro.
 
-Uso: python3 fonts/logo.py   (necesita Pillow; usa la Atkinson Hyperlegible Bold de fonts/src)
+También escribe docs/img/logo.svg, el mismo logo en vector para páginas: las letras y la
+antena en currentColor y la punta con las ondas en var(--logo-acento).
+
+Uso: python3 fonts/logo.py   (necesita Pillow y fontTools; usa la Atkinson Hyperlegible Bold de fonts/src)
 """
 import os
 from PIL import Image, ImageDraw, ImageFont
@@ -78,7 +81,80 @@ def c_image(name, im, comment):
     return out
 
 
+def svg():
+    """El logo en vector: contornos de la letra (fontTools) y la antena con la misma geometría."""
+    import math
+    from fontTools.ttLib import TTFont
+    from fontTools.pens.svgPathPen import SVGPathPen
+    from fontTools.pens.boundsPen import BoundsPen
+    font = TTFont(FONT)
+    gs = font.getGlyphSet()
+    cmap = font.getBestCmap()
+    hmtx = font["hmtx"]
+
+    def bounds(ch):
+        bp = BoundsPen(gs)
+        gs[cmap[ord(ch)]].draw(bp)
+        return bp.bounds  # xMin, yMin, xMax, yMax
+
+    upm = font["head"].unitsPerEm
+    A, w = measure(ImageFont.truetype(FONT, upm), upm)  # en unidades de la fuente (1 px = 1 unidad)
+    paths, x = [], 0.0
+
+    def text(t):
+        nonlocal x
+        for ch in t:
+            g = cmap[ord(ch)]
+            pen = SVGPathPen(gs)
+            gs[g].draw(pen)
+            d = pen.getCommands()
+            if d:
+                paths.append(f'<path transform="translate({x:.0f} 0) scale(1 -1)" d="{d}"/>')
+            x += hmtx[g][0]
+
+    text("T-F")
+    wi = hmtx[cmap[ord("i")]][0]
+    cx = x + wi / 2
+    x += wi
+    text("eld UI")
+    width = x
+    wb = w * 0.9
+    bw, bh = wb * 1.55, A * 0.19
+    top = -A * 1.3
+    t = w * 0.72
+    rr = w * 0.55
+    g = w * 0.065
+    ink = [f'<rect x="{cx - bw / 2:.0f}" y="{-bh:.0f}" width="{bw:.0f}" height="{bh:.0f}" rx="{wb * 0.16:.0f}" mask="url(#ranuras)"/>',
+           f'<rect x="{cx - t / 2:.0f}" y="{top:.0f}" width="{t:.0f}" height="{-bh - top:.0f}"/>']
+    acc = [f'<circle cx="{cx:.0f}" cy="{top:.0f}" r="{rr:.0f}"/>']
+    for R in (A * 0.27, A * 0.45):
+        for sgn in (1, -1):
+            a0, a1 = math.radians(-32), math.radians(32)
+            x0, y0 = cx + sgn * R * math.cos(a0), top + R * math.sin(a0)
+            x1, y1 = cx + sgn * R * math.cos(a1), top + R * math.sin(a1)
+            sweep = 1 if sgn > 0 else 0
+            acc.append(f'<path d="M{x0:.0f} {y0:.0f}A{R:.0f} {R:.0f} 0 0 {sweep} {x1:.0f} {y1:.0f}" fill="none" '
+                       f'stroke-width="{w * 0.42:.0f}"/>')
+    gx = [cx + k * bw * 0.2 for k in (-1, 1)]
+    mask = ('<mask id="ranuras"><rect x="-10000" y="-10000" width="20000" height="20000" fill="#fff"/>' +
+            "".join(f'<rect x="{x0 - g:.0f}" y="{-bh * 0.75:.0f}" width="{2 * g:.0f}" height="{bh * 0.5:.0f}" fill="#000"/>'
+                    for x0 in gx) + "</mask>")
+    y_top = top - A * 0.45 * math.sin(math.radians(32)) - w * 0.42
+    desc = -min(0, bounds("U")[1])
+    vb = f"0 {y_top:.0f} {width:.0f} {-y_top + desc + 10:.0f}"
+    out = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{vb}" role="img" aria-label="T-Field UI">'
+           f"<title>T-Field UI</title><defs>{mask}</defs>"
+           f'<g fill="currentColor">{"".join(paths)}{"".join(ink)}</g>'
+           f'<g fill="var(--logo-acento, #146a72)" stroke="var(--logo-acento, #146a72)" stroke-linecap="round">'
+           f'{acc[0].replace("/>", " stroke=\"none\"/>")}{"".join(acc[1:])}</g></svg>\n')
+    root = os.path.dirname(HERE)
+    with open(os.path.join(root, "docs", "img", "logo.svg"), "w") as fh:
+        fh.write(out)
+    print("docs/img/logo.svg:", vb)
+
+
 def main():
+    svg()
     ink, acc = draw(SIZE)
     out = ["// T-Field UI — logo de la pantalla de arranque (generado por fonts/logo.py; no editar)",
            "// Dos capas A8 del mismo tamaño, una sobre otra: tinta y acento.", "",

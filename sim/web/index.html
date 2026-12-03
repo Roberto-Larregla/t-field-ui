@@ -18,6 +18,9 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
 main{max-width:1100px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,14px);display:flex;flex-direction:column;align-items:center;gap:22px}
 h1{font-size:clamp(26px,4vw,38px);line-height:1.05;margin:0;text-wrap:balance;text-align:center}
+.logo{color:var(--ink);--logo-acento:light-dark(#146a72,#f0a83a)}
+.logo svg{display:block;height:clamp(44px,8vw,72px);width:auto;margin:0 auto}
+.logo+.sub{margin-top:12px}
 .sub{margin:6px 0 0;color:var(--ink2);text-align:center;font-size:15px}
 .device{background:var(--body);border-radius:26px;padding:18px 18px 22px;box-shadow:0 1px 0 #3a444c inset,0 18px 40px rgba(0,0,0,.28);display:flex;flex-direction:column;align-items:center;gap:12px;max-width:100%}
 .bezel{background:#06090b;border-radius:8px;padding:8px;max-width:100%}
@@ -43,8 +46,8 @@ pre{max-height:260px;overflow:auto;font-size:12px;line-height:1.4;background:lig
 <body>
 <main>
   <header>
-    <h1>T-Field UI: la interfaz de la T-Deck, desde el código real</h1>
-    <p class="sub">El mismo código LVGL que irá al equipo, compilado para el navegador · pantalla de 320 × 240 px</p>
+    <h1 class="logo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -1092 4767 1114" role="img" aria-label="T-Field UI"><title>T-Field UI</title><defs><mask id="ranuras"><rect x="-10000" y="-10000" width="20000" height="20000" fill="#fff"/><rect x="1640" y="-95" width="20" height="63" fill="#000"/><rect x="1725" y="-95" width="20" height="63" fill="#000"/></mask></defs><g fill="currentColor"><path transform="translate(0 0) scale(1 -1)" d="M230 0V529H15V668H602V529H387V0Z"/><path transform="translate(617 0) scale(1 -1)" d="M24 184V313H350V184Z"/><path transform="translate(991 0) scale(1 -1)" d="M44 0V668H522V529H202V413H522V274H202V0Z"/><path transform="translate(1850 0) scale(1 -1)" d="M296 -12Q216 -12 154.5 19.5Q93 51 58.5 110.0Q24 169 24 251Q24 330 60.5 388.0Q97 446 157.5 478.0Q218 510 290 510Q372 510 430.5 471.5Q489 433 519.0 365.5Q549 298 544 210H177Q181 158 215.5 132.0Q250 106 292 106Q327 106 352.5 116.5Q378 127 392 143L513 99Q474 42 415.5 15.0Q357 -12 296 -12ZM177 300H403Q402 348 370.0 372.5Q338 397 294 397Q251 397 217.5 374.0Q184 351 177 300Z"/><path transform="translate(2416 0) scale(1 -1)" d="M214 0Q153 0 117.0 10.5Q81 21 65.5 51.5Q50 82 50 140V668H202V180Q202 145 216.0 134.5Q230 124 268 124H311V0Z"/><path transform="translate(2730 0) scale(1 -1)" d="M243 -12Q179 -12 129.5 20.0Q80 52 52.0 111.5Q24 171 24 252Q24 333 52.0 390.5Q80 448 129.5 479.0Q179 510 243 510Q284 510 327.0 489.5Q370 469 394 428V668H546V194Q546 157 549.5 106.0Q553 55 563 0H418L398 67Q367 24 325.5 6.0Q284 -12 243 -12ZM292 106Q336 106 368.5 139.0Q401 172 401 249Q401 325 368.5 358.5Q336 392 292 392Q247 392 214.5 356.0Q182 320 182 252Q182 183 214.5 144.5Q247 106 292 106Z"/><path transform="translate(3646 0) scale(1 -1)" d="M332 -12Q175 -12 109.5 63.0Q44 138 44 292V668H202V279Q202 230 211.5 193.5Q221 157 249.0 137.0Q277 117 332 117Q387 117 414.5 137.0Q442 157 451.5 193.5Q461 230 461 279V668H619V292Q619 138 553.0 63.0Q487 -12 332 -12Z"/><path transform="translate(4309 0) scale(1 -1)" d="M57 0V124H151V544H57V668H401V544H309V124H401V0Z"/><rect x="1586" y="-127" width="212" height="127" rx="22" mask="url(#ranuras)"/><rect x="1638" y="-868" width="109" height="741"/></g><g fill="var(--logo-acento, #146a72)" stroke="var(--logo-acento, #146a72)" stroke-linecap="round"><circle cx="1692" cy="-868" r="84" stroke="none"/><path d="M1845 -964A180 180 0 0 1 1845 -773" fill="none" stroke-width="64"/><path d="M1540 -964A180 180 0 0 0 1540 -773" fill="none" stroke-width="64"/><path d="M1947 -1028A301 301 0 0 1 1947 -709" fill="none" stroke-width="64"/><path d="M1438 -1028A301 301 0 0 0 1438 -709" fill="none" stroke-width="64"/></g></svg></h1>
+    <p class="sub"><b>Simulador:</b> la interfaz de la T-Deck desde el código real. El mismo código LVGL que irá al equipo, compilado para el navegador · pantalla de 320 × 240 px</p>
   </header>
 
   <div class="device">
