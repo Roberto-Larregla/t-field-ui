@@ -471,7 +471,9 @@ APP_TEST(equipo_nodo_desaparece)
     CHECK(app->current() == ScreenId::Home);
     app->set_team({});
     app->show(ScreenId::Team);
-    CHECK(th::visible_text("Sin equipo"));
+    CHECK(th::visible_text("Tu equipo est\xC3\xA1 vac\xC3\xAD" "o")); // pantalla vacía de "Mi equipo"
+    th::tap(150, 22 + 12); // pestaña "Toda la red"
+    CHECK(th::visible_text("A\xC3\xBAn no se oye a nadie"));
     app->show(ScreenId::Home);
     CHECK(th::visible_text("Sin equipo"));
     app->request_team_positions(); // sin equipo: no hace nada

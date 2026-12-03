@@ -6,6 +6,7 @@
 #include "demo.h"
 
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <string>
 #include <vector>
@@ -87,6 +88,32 @@ int main(int argc, char **argv)
         s.lang = argc > 2 && std::string(argv[2]) == "en" ? 1 : 0;
         s.theme = argc > 3 && std::string(argv[3]) == "oscuro" ? 1 : 0;
         app.set_settings(s);
+    }
+    // TFIELD_VACIAS=1: solo las pantallas vacías (sin puntos, rutas, mensajes ni nodos)
+    if (std::getenv("TFIELD_VACIAS")) {
+        app.set_waypoints({});
+        app.set_saved_tracks({});
+        app.set_track(tfield::Track{});
+        app.show(tfield::ScreenId::Map);
+        click(by_text(app.map_screen.group, tfield::tr("Puntos")));
+        render(out + "/vacia_puntos.raw");
+        app.handle_key(LV_KEY_ESC);
+        click(by_text(app.map_screen.group, tfield::tr("Rutas")));
+        render(out + "/vacia_rutas.raw");
+        app.handle_key(LV_KEY_ESC);
+        app.drop_messages("longfast");
+        app.open_chat("longfast");
+        app.show(tfield::ScreenId::Messages);
+        app.messages_screen.show_chat("longfast");
+        render(out + "/vacia_chat.raw");
+        app.set_team({});
+        app.show(tfield::ScreenId::Team);
+        render(out + "/vacia_equipo.raw");
+        char red[48];
+        std::snprintf(red, sizeof(red), tfield::tr("Toda la red %d"), 0);
+        click(by_text(app.team_screen.group, red, true));
+        render(out + "/vacia_red.raw");
+        return 0;
     }
 
     render(out + "/inicio.raw");

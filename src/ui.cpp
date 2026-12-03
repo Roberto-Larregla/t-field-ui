@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cstring>
 
+LV_IMAGE_DECLARE(tfield_topo);
+
 namespace tfield::ui {
 
 void keep_on_top(std::initializer_list<lv_obj_t *> objs)
@@ -381,6 +383,48 @@ void signal_set(lv_obj_t *bars, uint8_t level, uint32_t on, uint32_t off)
 {
     for (uint32_t i = 0; i < 4; i++)
         set_bg(lv_obj_get_child(bars, i), i < level ? on : off);
+}
+
+lv_obj_t *topo(lv_obj_t *parent)
+{
+    lv_obj_t *i = lv_image_create(parent);
+    lv_image_set_src(i, &tfield_topo);
+    lv_obj_add_flag(i, LV_OBJ_FLAG_FLOATING); // no ocupa lugar en el flex del que la lleva
+    lv_obj_remove_flag(i, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_set_style_image_recolor(i, c(col::INK2), 0);
+    lv_obj_set_style_image_recolor_opa(i, LV_OPA_COVER, 0);
+    lv_obj_set_style_image_opa(i, TOPO_OPA, 0);
+    lv_obj_center(i);
+    return i;
+}
+
+Empty empty_state(lv_obj_t *parent, int32_t x, int32_t y, int32_t w, int32_t h)
+{
+    Empty e;
+    e.obj = box(parent, x, y, w, h, col::BG);
+    lv_obj_set_style_bg_opa(e.obj, LV_OPA_TRANSP, 0); // el fondo de lo que la lleva
+    topo(e.obj);
+    lv_obj_set_flex_flow(e.obj, LV_FLEX_FLOW_COLUMN);
+    lv_obj_set_flex_align(e.obj, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_set_style_pad_row(e.obj, 3, 0);
+    e.icon = lv_image_create(e.obj);
+    lv_obj_set_style_image_recolor(e.icon, c(col::INK2), 0);
+    lv_obj_set_style_image_recolor_opa(e.icon, LV_OPA_COVER, 0);
+    lv_obj_set_style_pad_bottom(e.icon, 4, 0);
+    e.title = label(e.obj, &tfield_font_14b, col::INK, "");
+    e.text = label(e.obj, &tfield_font_12, col::INK2, "");
+    lv_obj_set_width(e.text, w - 24);
+    lv_label_set_long_mode(e.text, LV_LABEL_LONG_MODE_WRAP);
+    lv_obj_set_style_text_align(e.text, LV_TEXT_ALIGN_CENTER, 0);
+    return e;
+}
+
+void empty_set(Empty &e, const lv_image_dsc_t *icon, const char *title, const char *text)
+{
+    if (lv_image_get_src(e.icon) != icon)
+        lv_image_set_src(e.icon, icon);
+    set_text(e.title, title);
+    set_text(e.text, text);
 }
 
 } // namespace tfield::ui

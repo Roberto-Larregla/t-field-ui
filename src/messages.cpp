@@ -12,6 +12,7 @@
 // pictogramas (fonts/tfield_pictos.c, C): fuera del namespace
 LV_IMAGE_DECLARE(tfield_picto_mail);
 LV_IMAGE_DECLARE(tfield_picto_pencil);
+LV_IMAGE_DECLARE(tfield_picto_mail32);
 
 namespace tfield {
 
@@ -473,8 +474,9 @@ void MessagesScreen::refresh_conversation(bool force)
         return;
     const std::vector<Message> *all = chat ? &app_->messages(current) : nullptr;
     uint32_t fresh = added - shown_added_;
+    // el primer mensaje de un chat vacío: se rehace (sale la pantalla vacía)
     if (!force && same && chat && fresh > 0 && rev - shown_rev_ == fresh && fresh <= CHAT_SHOW_MESSAGES &&
-        fresh <= all->size()) {
+        fresh < all->size()) {
         bool at_bottom = lv_obj_get_scroll_bottom(conv_) <= 8;
         shown_rev_ = rev;
         shown_added_ = added;
@@ -505,6 +507,10 @@ void MessagesScreen::refresh_conversation(bool force)
     if (!chat) {
         rebuild_focus();
         return;
+    }
+    if (all->empty()) { // chat sin mensajes: curvas de nivel y qué hacer
+        Empty e = empty_state(conv_, 0, 0, CONV_W - 10, QUICK_Y - CONV_Y - 10);
+        empty_set(e, &tfield_picto_mail32, tr("Sin mensajes todav\xC3\xAD" "a"), tr("Escribe abajo o elige una respuesta r\xC3\xA1pida"));
     }
     size_t from = all->size() > show_n_ ? all->size() - show_n_ : 0; // los últimos
     if (from > 0) {

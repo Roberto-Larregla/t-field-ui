@@ -162,6 +162,8 @@ npm pack @tabler/icons@3 && tar xzf tabler-icons-*.tgz
 python3 pictos.py package/icons/outline > tfield_pictos.c
 ```
 
+The contour lines on the startup screen and the empty screens (`tfield_topo.c`) come from a made-up terrain via `topo.py` (needs numpy, contourpy and Pillow): `python3 topo.py`.
+
 The screen image at the top of this README is built from the simulator's captures, from the repository root:
 
 ```sh

@@ -5,6 +5,7 @@
 #include "tfield/model.h"
 #include "tfield/settings.h"
 #include "tfield/theme.h"
+#include "tfield/ui.h"
 
 #include <functional>
 #include <map>
@@ -188,6 +189,7 @@ class TeamScreen {
     std::vector<uint32_t> row_nums_;
     bool show_all_ = false, dirty_ = false;
     lv_obj_t *seg_[2]{}, *seg_lbl_[2]{}, *summary_ = nullptr, *list_ = nullptr;
+    ui::Empty empty_; // sin nadie que mostrar en la pestaña
     lv_obj_t *ask_all_ = nullptr, *ask_all_lbl_ = nullptr, *more_ = nullptr, *pager_ = nullptr, *note_bar_ = nullptr;
     std::string note_;
     uint32_t note_color_ = 0;

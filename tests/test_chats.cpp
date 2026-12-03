@@ -331,3 +331,20 @@ APP_TEST(borrar_al_restaurar_vacia_sin_avisar)
         sigue |= c.id == "longfast";
     CHECK(sigue); // el canal queda, vacío
 }
+
+// Chat sin mensajes: pantalla vacía con qué hacer; con el primer mensaje, se va
+APP_TEST(chat_vacio_con_pantalla_vacia)
+{
+    app->drop_messages("longfast");
+    app->open_chat("longfast");
+    app->show(ScreenId::Messages);
+    th::tick(50);
+    CHECK(th::visible_text("Sin mensajes todav\xC3\xAD" "a"));
+    Message m;
+    m.from = "VEH1";
+    m.text = "primer mensaje";
+    app->add_message("longfast", m);
+    th::tick(50);
+    CHECK(!th::visible_text("Sin mensajes todav\xC3\xAD" "a"));
+    CHECK(th::visible_text("primer mensaje"));
+}

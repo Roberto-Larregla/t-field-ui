@@ -48,6 +48,12 @@ PICTOS = [
     ("tfield_picto_battery", "battery-2", 18, 2.3),
     ("tfield_picto_moon", "moon", 18, 2.3),
     ("tfield_picto_tent", "tent", 18, 2.3),
+    # pantallas vacías: un ícono grande sobre las curvas de nivel
+    ("tfield_picto_users32", "users", 32, 1.7),
+    ("tfield_picto_waves32", "access-point", 32, 1.7),
+    ("tfield_picto_mail32", "mail", 32, 1.7),
+    ("tfield_picto_tag32", "tag", 32, 1.7),
+    ("tfield_picto_route32", "route", 32, 1.7),
 ]
 
 

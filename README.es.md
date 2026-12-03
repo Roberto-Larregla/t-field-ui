@@ -162,6 +162,8 @@ npm pack @tabler/icons@3 && tar xzf tabler-icons-*.tgz
 python3 pictos.py package/icons/outline > tfield_pictos.c
 ```
 
+Las curvas de nivel del arranque y de las pantallas vacías (`tfield_topo.c`) salen de un relieve inventado con `topo.py` (necesita numpy, contourpy y Pillow): `python3 topo.py`.
+
 La imagen de pantallas al inicio de este README se arma con las capturas del simulador, desde la raíz del repositorio:
 
 ```sh

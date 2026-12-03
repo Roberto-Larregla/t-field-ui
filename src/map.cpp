@@ -15,6 +15,8 @@ LV_IMAGE_DECLARE(tfield_picto_layers);
 LV_IMAGE_DECLARE(tfield_picto_ruler);
 LV_IMAGE_DECLARE(tfield_picto_eye);
 LV_IMAGE_DECLARE(tfield_picto_tag);
+LV_IMAGE_DECLARE(tfield_picto_tag32);
+LV_IMAGE_DECLARE(tfield_picto_route32);
 
 namespace tfield {
 
@@ -1852,8 +1854,10 @@ void MapScreen::rebuild_points_panel()
             },
             LV_EVENT_CLICKED, this);
     }
-    if (wps().empty())
-        empty_note(panel_list_, tr("A\xC3\xBAn no hay puntos. Usa \"Marcar punto aqu\xC3\xAD\"."));
+    if (wps().empty()) {
+        Empty e = empty_state(panel_list_, 0, 0, SCREEN_W, lv_obj_get_height(panel_list_));
+        empty_set(e, &tfield_picto_tag32, tr("A\xC3\xBAn no hay puntos"), tr("Usa \xC2\xAB" "Marcar punto aqu\xC3\xAD\xC2\xBB"));
+    }
 }
 
 void MapScreen::rebuild_routes_panel()
@@ -1891,8 +1895,10 @@ void MapScreen::rebuild_routes_panel()
             },
             LV_EVENT_CLICKED, this);
     }
-    if (saved().empty() && !track().recording)
-        empty_note(panel_list_, tr("A\xC3\xBAn no hay rutas. Usa \"Grabar ruta\"."));
+    if (saved().empty() && !track().recording) {
+        Empty e = empty_state(panel_list_, 0, 0, SCREEN_W, lv_obj_get_height(panel_list_));
+        empty_set(e, &tfield_picto_route32, tr("A\xC3\xBAn no hay rutas"), tr("Usa \xC2\xAB" "Grabar ruta\xC2\xBB"));
+    }
 }
 
 void MapScreen::rebuild_layers_panel()

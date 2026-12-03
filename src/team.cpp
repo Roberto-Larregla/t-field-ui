@@ -44,6 +44,8 @@ LV_IMAGE_DECLARE(tfield_picto_locate);
 LV_IMAGE_DECLARE(tfield_picto_route);
 LV_IMAGE_DECLARE(tfield_picto_user_plus);
 LV_IMAGE_DECLARE(tfield_picto_user_minus);
+LV_IMAGE_DECLARE(tfield_picto_users32);
+LV_IMAGE_DECLARE(tfield_picto_waves32);
 
 namespace tfield {
 
@@ -191,6 +193,10 @@ void TeamScreen::create(App *app)
     lv_obj_add_event_cb(
         list_, [](lv_event_t *e) { static_cast<TeamScreen *>(lv_event_get_user_data(e))->update_pager(); },
         LV_EVENT_SCROLL, this);
+    // pestaña vacía: curvas de nivel, ícono y qué hacer (sobre la lista; el aviso, encima)
+    empty_ = empty_state(screen, 0, GRID_Y, SCREEN_W, SCREEN_H - GRID_Y);
+    show(empty_.obj, false);
+    lv_obj_move_foreground(note_bar_);
     // cuáles se ven: "5–8 de 12"
     pager_ = label(screen, &tfield_font_12b, col::SURF, "");
     set_bg(pager_, col::INK);
@@ -360,8 +366,8 @@ void TeamScreen::rebuild_list()
         last = std::min(last, n.heard_ago_s);
     }
     char buf[96];
-    if (team == 0)
-        snprintf(buf, sizeof(buf), tr("Sin equipo \xC2\xB7 m\xC3\xA1rcalos en Toda la red"));
+    if (team == 0) // en "Mi equipo" ya lo dice la pantalla vacía
+        snprintf(buf, sizeof(buf), "%s", show_all_ ? tr("Sin equipo \xC2\xB7 m\xC3\xA1rcalos en Toda la red") : "");
     else
         snprintf(buf, sizeof(buf), tr("%d de %d en contacto"), live, team);
     set_text(summary_, buf);
@@ -396,6 +402,14 @@ void TeamScreen::rebuild_list()
         return da < db;
     });
     // "Toda la red" con 250 nodos serían miles de objetos: los 50 ajenos más cercanos
+    bool none = shown.empty();
+    if (none && show_all_)
+        empty_set(empty_, &tfield_picto_waves32, tr("A\xC3\xBAn no se oye a nadie"),
+                  tr("Los nodos aparecen al recibir sus mensajes o posiciones"));
+    else if (none)
+        empty_set(empty_, &tfield_picto_users32, tr("Tu equipo est\xC3\xA1 vac\xC3\xAD" "o"),
+                  tr("En \xC2\xAB" "Toda la red\xC2\xBB, abre un nodo y toca \xC2\xAB" "Agregar a equipo\xC2\xBB"));
+    show(empty_.obj, none);
     size_t team_n = (size_t)team, cap = team_n + TEAM_LIST_OTHERS, total = shown.size();
     if (shown.size() > cap)
         shown.resize(cap);
