@@ -1,5 +1,6 @@
 // Navegación y estado compartido entre pantallas.
 #include "tfield/app.h"
+#include "tfield/splash.h"
 #include "tfield/i18n.h"
 #include "tfield/format.h"
 #include "tfield/gpx.h"
@@ -34,6 +35,36 @@ void App::init()
     home.set_quick(quick_);
     build_sos();
     lv_screen_load(home.screen);
+    show_splash();
+}
+
+static constexpr uint32_t SPLASH_MS = 2500; // lo que dura la pantalla de arranque
+
+void App::show_splash()
+{
+    if (splash_)
+        lv_obj_delete(splash_); // otra vez (tema o idioma nuevos): el tiempo sigue corriendo
+    splash_ = splash_create(lv_layer_top());
+    lv_obj_add_flag(splash_, LV_OBJ_FLAG_CLICKABLE); // un toque la cierra y no llega al inicio
+    lv_obj_add_event_cb(
+        splash_, [](lv_event_t *e) { static_cast<App *>(lv_event_get_user_data(e))->hide_splash(); },
+        LV_EVENT_CLICKED, this);
+    if (!splash_timer_)
+        splash_timer_ = lv_timer_create(
+            [](lv_timer_t *t) { static_cast<App *>(lv_timer_get_user_data(t))->hide_splash(); }, SPLASH_MS, this);
+}
+
+void App::hide_splash()
+{
+    if (splash_timer_) {
+        lv_timer_delete(splash_timer_);
+        splash_timer_ = nullptr;
+    }
+    if (splash_) {
+        lv_obj_add_flag(splash_, LV_OBJ_FLAG_HIDDEN); // se deja de ver ya; se borra después
+        lv_obj_delete_async(splash_);                 // (puede venir de su propio evento)
+        splash_ = nullptr;
+    }
 }
 
 lv_group_t *App::active_group() const
@@ -1512,6 +1543,10 @@ static void rotate_accent(lv_obj_t *ta)
 
 bool App::handle_key(uint32_t key)
 {
+    if (splash_) { // la primera tecla cierra la pantalla de arranque
+        hide_splash();
+        return true;
+    }
     lv_obj_t *focused0 = lv_group_get_focused(active_group());
     bool in_text = focused0 && lv_obj_check_type(focused0, &lv_textarea_class);
     if (key == KEY_DIACRITIC) { // Shift+$ en la T-Deck
@@ -1687,6 +1722,8 @@ void App::rebuild_ui()
     team_screen.create(this);
     settings_screen.create(this);
     build_sos();
+    if (splash_) // al arrancar con tema oscuro o en inglés: la pantalla de arranque, igual
+        show_splash();
 
     // los datos, de nuevo a las pantallas
     home.set_quick(quick_);

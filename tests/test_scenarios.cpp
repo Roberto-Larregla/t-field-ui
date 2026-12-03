@@ -443,6 +443,7 @@ APP_TEST(equipo_se_guarda)
     // otra App con esos ajustes (como al reiniciar)
     App *b = new App();
     b->init();
+    b->hide_splash();
     b->set_settings(app->settings());
     b->set_team(demo::team(0));
     bool nine = false, eleven = true;

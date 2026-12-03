@@ -78,6 +78,7 @@ int main(int argc, char **argv)
 
     static tfield::App app;
     app.init();
+    app.hide_splash(); // se fotografía al final
     demo::attach_files(app);
     demo::load(app, 14, 32);
     // sim_png <carpeta> [es|en] [claro|oscuro]
@@ -337,9 +338,10 @@ int main(int argc, char **argv)
     render(out + "/inicio_sin_posicion.raw");
 
     // Pantalla de arranque
-    lv_obj_t *splash = tfield::splash_create();
-    lv_screen_load(splash);
+    app.show(tfield::ScreenId::Home);
+    app.show_splash();
     render(out + "/arranque.raw");
+    app.hide_splash();
 
     return 0;
 }

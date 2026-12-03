@@ -239,6 +239,7 @@ lv_obj_t *focused() { return app ? lv_group_get_focused(app->active_group()) : n
 
 void hook_app()
 {
+    app->hide_splash(); // las pruebas empiezan en el inicio
     rec = Log{};
     app->on_send_text = [](const std::string &chat, const std::string &text) { rec.sent.push_back(chat + "|" + text); };
     app->on_sos = [](bool active, const std::string &text, const std::vector<std::string> &chats,

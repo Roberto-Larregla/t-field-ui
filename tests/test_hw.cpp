@@ -477,6 +477,7 @@ APP_TEST(hw_rutas_en_la_sd)
     // otro arranque: la lista sale del índice, y los puntos de la SD al mostrarla
     App *b = new App();
     b->init();
+    b->hide_splash();
     App *a0 = app;
     th::app = b;
     b->on_read_file = a0->on_read_file;
@@ -516,6 +517,7 @@ APP_TEST(hw_rutas_en_la_sd)
     }
     App *c = new App();
     c->init();
+    c->hide_splash();
     th::app = c;
     c->on_read_file = a0->on_read_file;
     CHECK(c->load_routes());

@@ -69,9 +69,6 @@ class HomeScreen {
     lv_obj_t *name_, *bat_, *bat_pct_, *gps_;
     lv_obj_t *team_count_, *team_list_, *chat_badge_, *chat_list_, *team_empty_ = nullptr;
     lv_obj_t *quick_label_, *rec_label_ = nullptr, *rec_dot_ = nullptr;
-    lv_obj_t *map_picto_ = nullptr, *radar_ = nullptr; // ficha Mapa: dibujo o radar del equipo
-    std::vector<lv_obj_t *> radar_dots_;
-    void set_radar(const std::vector<TeamNode> &team);
     lv_obj_t *chips_[4]{}, *chip_labels_[4]{}, *tabs_[4]{}, *sos_ = nullptr;
     std::vector<TeamRow> team_rows_;
     std::vector<ChatRow> chat_rows_;
@@ -323,6 +320,11 @@ class App {
     std::function<void(uint8_t *buf, size_t n)> random_bytes;
 
     void init();
+    // Pantalla de arranque: se ve al encender, sobre el inicio, unos segundos (o hasta una
+    // tecla o un toque) mientras Meshtastic termina de cargar
+    void show_splash();
+    void hide_splash();
+    bool splash_visible() const { return splash_ != nullptr; }
     void show(ScreenId id);
     void back();
     ScreenId current() const { return current_; }
@@ -559,6 +561,8 @@ class App {
              *sos_count_ = nullptr, *sos_cancel_lbl_ = nullptr, *sos_cancel_fill_ = nullptr;
     QuickReplies quick_;
     void rebuild_ui();
+    lv_obj_t *splash_ = nullptr;
+    lv_timer_t *splash_timer_ = nullptr;
     bool ui_busy() const;     // algo a medio escribir: el cambio automático de tema espera
     bool look_pending_ = false;
 };

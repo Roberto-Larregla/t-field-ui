@@ -243,3 +243,22 @@ APP_TEST(ingles_sin_textos_en_espanol)
             std::printf("  sin traducción: %s\n", m.c_str());
     CHECK(bad.empty());
 }
+
+// Pantalla de arranque: se ve al encender y se va sola, con una tecla o con un toque
+APP_TEST(pantalla_de_arranque)
+{
+    App *b = new App();
+    b->init();
+    CHECK(b->splash_visible());
+    CHECK(th::visible_text("Iniciando"));
+    th::tick(3000); // se va sola
+    CHECK(!b->splash_visible());
+    b->show_splash();
+    CHECK(b->handle_key('a')); // la tecla solo la cierra
+    CHECK(!b->splash_visible());
+    CHECK(b->current() == ScreenId::Home);
+    b->show_splash();
+    th::tap(160, 120);
+    th::tick(50);
+    CHECK(!b->splash_visible());
+}

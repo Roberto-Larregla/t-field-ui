@@ -111,13 +111,9 @@ static void draw_background(lv_event_t *e)
     lv_draw_line(layer, &d);
 }
 
-lv_obj_t *splash_create()
+lv_obj_t *splash_create(lv_obj_t *parent)
 {
-    lv_obj_t *scr = lv_obj_create(nullptr);
-    lv_obj_remove_style_all(scr);
-    set_bg(scr, col::BG);
-    lv_obj_set_style_bg_opa(scr, LV_OPA_COVER, 0);
-    lv_obj_remove_flag(scr, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_t *scr = box(parent, 0, 0, SCREEN_W, SCREEN_H, col::BG);
 
     lv_obj_t *bg = box(scr, 0, 0, SCREEN_W, SCREEN_H, col::BG);
     lv_obj_set_style_bg_opa(bg, LV_OPA_TRANSP, 0);
