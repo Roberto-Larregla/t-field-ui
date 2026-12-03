@@ -306,16 +306,16 @@ int main(int argc, char **argv)
         m.time = "14:33";
         m.text = "Vamos para all\xC3\xA1, llegamos en 20 min";
         m.status = "Entregado";
-        app.add_message("geo2", m);
+        app.add_message("eq2", m);
         tfield::Message r;
-        r.from = "GEO2";
+        r.from = "EQ2";
         r.from_color = tfield::col::PURPLE;
         r.time = "14:34";
         r.text = "Perfecto, los esperamos";
-        app.add_message("geo2", r);
+        app.add_message("eq2", r);
         app.show(tfield::ScreenId::Messages);
-        app.open_chat("geo2");
-        app.messages_screen.show_chat("geo2");
+        app.open_chat("eq2");
+        app.messages_screen.show_chat("eq2");
         render(out + "/mensajes_conversacion.raw");
         app.show(tfield::ScreenId::Home);
     }

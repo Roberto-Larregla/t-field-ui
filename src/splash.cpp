@@ -10,7 +10,8 @@
 #include <cmath>
 #include <vector>
 
-LV_FONT_DECLARE(tfield_font_34b_logo); // solo las letras de "T-Field UI"
+LV_IMAGE_DECLARE(tfield_logo_ink); // el logo en dos capas (fonts/logo.py): letras y antena,
+LV_IMAGE_DECLARE(tfield_logo_acc); // y la punta con las ondas
 
 namespace tfield {
 
@@ -125,8 +126,17 @@ lv_obj_t *splash_create()
     lv_obj_add_event_cb(
         bg, [](lv_event_t *e) { delete static_cast<Segments *>(lv_event_get_user_data(e)); }, LV_EVENT_DELETE, seg);
 
-    lv_obj_t *title = label(scr, &tfield_font_34b_logo, col::INK, "T-Field UI");
-    ui::align(title, LV_ALIGN_TOP_MID, 0, 62);
+    // logo: la i de Field es una antena que transmite
+    lv_obj_t *title = lv_image_create(scr);
+    lv_image_set_src(title, &tfield_logo_ink);
+    lv_obj_set_style_image_recolor(title, c(col::INK), 0);
+    lv_obj_set_style_image_recolor_opa(title, LV_OPA_COVER, 0);
+    ui::align(title, LV_ALIGN_TOP_MID, 0, 50);
+    lv_obj_t *waves = lv_image_create(scr);
+    lv_image_set_src(waves, &tfield_logo_acc);
+    lv_obj_set_style_image_recolor(waves, c(col::BLUE), 0);
+    lv_obj_set_style_image_recolor_opa(waves, LV_OPA_COVER, 0);
+    ui::align(waves, LV_ALIGN_TOP_MID, 0, 50);
     lv_obj_t *sub = label(scr, &tfield_font_14b, col::BLUE, tr("para Meshtastic"));
     lv_obj_align_to(sub, title, LV_ALIGN_OUT_BOTTOM_MID, 0, 8);
     lv_obj_t *rule = box(scr, 0, 0, 150, 2, col::BLUE);

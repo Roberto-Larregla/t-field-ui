@@ -1,7 +1,7 @@
 // Pantalla de inicio "Mosaico": cabecera con hora y barra de luz del día, y fichas de color
 // que a la vez son los accesos (1 Mensajes, 2 Equipo, 3 Mapa, 4 Ajustes) más el SOS.
 //
-//   0 ┌  14:32         ╭──☀───╮          EQ1 ┐    de día: el arco del sol, de la salida a la
+//   0 ┌  14:32         ╭──☀───╮          EQ1 ┐   de día: el arco del sol, de la salida a la
 //     │              ╭╯ 5 h 54 ╰╮                │   puesta; el sol marca la hora (ámbar lo que
 //     │ vie 20 nov  06:28 de luz 20:26 ▭ 82% GPS 9│   queda). De noche el arco se da vuelta (valle)
 //     │                                            │   y lo recorre la luna.
