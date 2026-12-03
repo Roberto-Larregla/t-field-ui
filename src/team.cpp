@@ -46,6 +46,8 @@ LV_IMAGE_DECLARE(tfield_picto_user_plus);
 LV_IMAGE_DECLARE(tfield_picto_user_minus);
 LV_IMAGE_DECLARE(tfield_picto_users32);
 LV_IMAGE_DECLARE(tfield_picto_waves32);
+LV_IMAGE_DECLARE(tfield_topo_tricauco); // Equipo vacío: el macizo de Tricauco
+LV_IMAGE_DECLARE(tfield_topo_sanramon); // la red vacía: el frente cordillerano de Santiago
 
 namespace tfield {
 
@@ -404,10 +406,10 @@ void TeamScreen::rebuild_list()
     // "Toda la red" con 250 nodos serían miles de objetos: los 50 ajenos más cercanos
     bool none = shown.empty();
     if (none && show_all_)
-        empty_set(empty_, &tfield_picto_waves32, tr("A\xC3\xBAn no se oye a nadie"),
+        empty_set(empty_, &tfield_topo_sanramon, &tfield_picto_waves32, tr("A\xC3\xBAn no se oye a nadie"),
                   tr("Los nodos aparecen al recibir sus mensajes o posiciones"));
     else if (none)
-        empty_set(empty_, &tfield_picto_users32, tr("Tu equipo est\xC3\xA1 vac\xC3\xAD" "o"),
+        empty_set(empty_, &tfield_topo_tricauco, &tfield_picto_users32, tr("Tu equipo est\xC3\xA1 vac\xC3\xAD" "o"),
                   tr("En \xC2\xAB" "Toda la red\xC2\xBB, abre un nodo y toca \xC2\xAB" "Agregar a equipo\xC2\xBB"));
     show(empty_.obj, none);
     size_t team_n = (size_t)team, cap = team_n + TEAM_LIST_OTHERS, total = shown.size();

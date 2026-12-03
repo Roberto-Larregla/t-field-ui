@@ -58,15 +58,16 @@ uint32_t battery_ink(int pct, uint32_t ink);
 lv_obj_t *signal_bars(lv_obj_t *parent, int32_t x, int32_t y);
 void signal_set(lv_obj_t *bars, uint8_t level, uint32_t on, uint32_t off);
 
-// Curvas de nivel (fonts/topo.py) teñidas con el tema: centradas en parent y fuera de su flex.
-lv_obj_t *topo(lv_obj_t *parent);
+// Curvas de nivel de un lugar de Chile (fonts/topo.py, imágenes A8) teñidas con el tema:
+// centradas en parent y fuera de su flex.
+lv_obj_t *topo(lv_obj_t *parent, const lv_image_dsc_t *img);
 
 // Pantalla vacía con identidad: las curvas de nivel, un ícono grande, un título y una línea.
 // Se crea una vez (oculta o no) y empty_set cambia lo que dice sin redibujar si no cambió.
 struct Empty {
-    lv_obj_t *obj = nullptr, *icon = nullptr, *title = nullptr, *text = nullptr;
+    lv_obj_t *obj = nullptr, *topo = nullptr, *icon = nullptr, *title = nullptr, *text = nullptr;
 };
 Empty empty_state(lv_obj_t *parent, int32_t x, int32_t y, int32_t w, int32_t h);
-void empty_set(Empty &e, const lv_image_dsc_t *icon, const char *title, const char *text);
+void empty_set(Empty &e, const lv_image_dsc_t *topo, const lv_image_dsc_t *icon, const char *title, const char *text);
 
 } // namespace tfield::ui

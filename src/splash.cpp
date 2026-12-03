@@ -1,5 +1,5 @@
-// T-Field UI — pantalla de arranque: curvas de nivel (una imagen hecha por fonts/topo.py, la
-// misma de las pantallas vacías), el nombre y "Iniciando…".
+// T-Field UI — pantalla de arranque: las curvas de nivel del volcán Antuco (fonts/topo.py), el
+// nombre y "Iniciando…".
 #include "tfield/splash.h"
 #include "tfield/i18n.h"
 #include "tfield/theme.h"
@@ -8,6 +8,7 @@
 
 LV_IMAGE_DECLARE(tfield_logo_ink); // el logo en dos capas (fonts/logo.py): letras y antena,
 LV_IMAGE_DECLARE(tfield_logo_acc); // y la punta con las ondas
+LV_IMAGE_DECLARE(tfield_topo_antuco);
 
 namespace tfield {
 
@@ -40,7 +41,7 @@ lv_obj_t *splash_create(lv_obj_t *parent)
 {
     lv_obj_t *scr = box(parent, 0, 0, SCREEN_W, SCREEN_H, col::BG);
 
-    topo(scr); // curvas de nivel (fonts/topo.py)
+    topo(scr, &tfield_topo_antuco); // el volcán Antuco y la Laguna del Laja (fonts/topo.py)
     lv_obj_t *bg = box(scr, 0, 0, SCREEN_W, SCREEN_H, col::BG);
     lv_obj_set_style_bg_opa(bg, LV_OPA_TRANSP, 0);
     lv_obj_add_event_cb(bg, draw_stripes, LV_EVENT_DRAW_MAIN, nullptr);

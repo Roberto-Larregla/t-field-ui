@@ -162,7 +162,7 @@ npm pack @tabler/icons@3 && tar xzf tabler-icons-*.tgz
 python3 pictos.py package/icons/outline > tfield_pictos.c
 ```
 
-Las curvas de nivel del arranque y de las pantallas vacías (`tfield_topo.c`) salen de un relieve inventado con `topo.py` (necesita numpy, contourpy y Pillow): `python3 topo.py`.
+Las curvas de nivel del arranque y de las pantallas vacías (`tfield_topo.c`) son de lugares reales de Chile: `topo.py` las traza desde los recortes de `relieve/` (Terrain Tiles de Mapzen en AWS, sobre todo SRTM en Chile; [atribución](https://github.com/tilezen/joerd/blob/master/docs/attribution.md)). Necesita numpy, scipy, contourpy y Pillow: `python3 topo.py`.
 
 La imagen de pantallas al inicio de este README se arma con las capturas del simulador, desde la raíz del repositorio:
 

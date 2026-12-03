@@ -3,8 +3,6 @@
 #include <algorithm>
 #include <cstring>
 
-LV_IMAGE_DECLARE(tfield_topo);
-
 namespace tfield::ui {
 
 void keep_on_top(std::initializer_list<lv_obj_t *> objs)
@@ -385,10 +383,11 @@ void signal_set(lv_obj_t *bars, uint8_t level, uint32_t on, uint32_t off)
         set_bg(lv_obj_get_child(bars, i), i < level ? on : off);
 }
 
-lv_obj_t *topo(lv_obj_t *parent)
+lv_obj_t *topo(lv_obj_t *parent, const lv_image_dsc_t *img)
 {
     lv_obj_t *i = lv_image_create(parent);
-    lv_image_set_src(i, &tfield_topo);
+    if (img)
+        lv_image_set_src(i, img);
     lv_obj_add_flag(i, LV_OBJ_FLAG_FLOATING); // no ocupa lugar en el flex del que la lleva
     lv_obj_remove_flag(i, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_set_style_image_recolor(i, c(col::INK2), 0);
@@ -403,7 +402,7 @@ Empty empty_state(lv_obj_t *parent, int32_t x, int32_t y, int32_t w, int32_t h)
     Empty e;
     e.obj = box(parent, x, y, w, h, col::BG);
     lv_obj_set_style_bg_opa(e.obj, LV_OPA_TRANSP, 0); // el fondo de lo que la lleva
-    topo(e.obj);
+    e.topo = topo(e.obj, nullptr); // empty_set dice de qué lugar
     lv_obj_set_flex_flow(e.obj, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_flex_align(e.obj, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
     lv_obj_set_style_pad_row(e.obj, 3, 0);
@@ -419,8 +418,12 @@ Empty empty_state(lv_obj_t *parent, int32_t x, int32_t y, int32_t w, int32_t h)
     return e;
 }
 
-void empty_set(Empty &e, const lv_image_dsc_t *icon, const char *title, const char *text)
+void empty_set(Empty &e, const lv_image_dsc_t *topo, const lv_image_dsc_t *icon, const char *title, const char *text)
 {
+    if (lv_image_get_src(e.topo) != topo) {
+        lv_image_set_src(e.topo, topo);
+        lv_obj_center(e.topo);
+    }
     if (lv_image_get_src(e.icon) != icon)
         lv_image_set_src(e.icon, icon);
     set_text(e.title, title);

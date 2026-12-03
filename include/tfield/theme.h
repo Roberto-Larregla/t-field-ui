@@ -47,7 +47,7 @@ uint32_t dark_of(uint32_t hex);
 inline lv_color_t c(uint32_t hex) { return lv_color_hex(g_dark ? dark_of(hex) : hex); }
 
 // Curvas de nivel de fondo (arranque y pantallas vacías): el color de texto secundario, tenue
-constexpr lv_opa_t TOPO_OPA = 90;
+constexpr lv_opa_t TOPO_OPA = 80;
 
 constexpr int32_t SCREEN_W = 320;
 constexpr int32_t SCREEN_H = 240;

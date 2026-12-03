@@ -13,6 +13,7 @@
 LV_IMAGE_DECLARE(tfield_picto_mail);
 LV_IMAGE_DECLARE(tfield_picto_pencil);
 LV_IMAGE_DECLARE(tfield_picto_mail32);
+LV_IMAGE_DECLARE(tfield_topo_malleco); // chat vacío: el cañón del Malleco
 
 namespace tfield {
 
@@ -510,7 +511,7 @@ void MessagesScreen::refresh_conversation(bool force)
     }
     if (all->empty()) { // chat sin mensajes: curvas de nivel y qué hacer
         Empty e = empty_state(conv_, 0, 0, CONV_W - 10, QUICK_Y - CONV_Y - 10);
-        empty_set(e, &tfield_picto_mail32, tr("Sin mensajes todav\xC3\xAD" "a"), tr("Escribe abajo o elige una respuesta r\xC3\xA1pida"));
+        empty_set(e, &tfield_topo_malleco, &tfield_picto_mail32, tr("Sin mensajes todav\xC3\xAD" "a"), tr("Escribe abajo o elige una respuesta r\xC3\xA1pida"));
     }
     size_t from = all->size() > show_n_ ? all->size() - show_n_ : 0; // los últimos
     if (from > 0) {

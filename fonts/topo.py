@@ -1,125 +1,133 @@
 #!/usr/bin/env python3
-"""Genera tfield_topo.c: curvas de nivel de un relieve inventado pero creíble, para la pantalla
-de arranque y las pantallas vacías (una imagen A8 de 320 × 240 que se tiñe con el tema).
+"""Genera tfield_topo.c: curvas de nivel de lugares reales de Chile, para la pantalla de arranque
+y las pantallas vacías. Cada una es una imagen A8 (la opacidad del trazo) que se tiñe con el tema.
 
-El relieve es un valle que baja en diagonal, con laderas de distinta pendiente (más empinadas
-arriba, como un frente de cerro) y quebradas que bajan a él: las curvas hacen V hacia arriba en
-cada quebrada y se redondean en los lomos de entre medio. El fondo del valle, al centro, queda
-casi sin curvas, para el texto. Cada cinco curvas, una maestra más marcada.
+Relieve: recortes de los Terrain Tiles de Mapzen/Tilezen (formato "terrarium", zoom 12, ~30 m;
+en Chile salen sobre todo de SRTM) guardados en fonts/relieve/. Atribución de las fuentes:
+https://github.com/tilezen/joerd/blob/master/docs/attribution.md
 
-Uso: python3 fonts/topo.py   (necesita numpy, contourpy y Pillow)
+Curvas: se remuestrea el recorte (bicúbico), se suaviza apenas y se trazan con contourpy; cada
+cinco, una maestra más marcada. Los lagos (en los tiles traen batimetría, con decimales) se dejan
+planos a la cota de la orilla, con un relleno tenue y su orilla.
+
+Uso: python3 fonts/topo.py   (necesita numpy, scipy, contourpy y Pillow)
 """
+import json
 import math
 import os
 
 import contourpy
 import numpy as np
 from PIL import Image, ImageDraw
+from scipy import ndimage
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-W, H = 320, 240
 SS = 4  # supermuestreo del trazo
-STEP = 8.0  # equidistancia
-NORMAL, MAESTRA = 140, 255  # opacidad de cada curva (el tema pone el color)
+NORMAL, MAESTRA, AGUA = 140, 255, 55  # opacidad de cada cosa (el tema pone el color)
+
+# nombre en C: (recorte, centro lat, lon, ancho en km, ancho y alto en px, equidistancia en m)
+IMAGES = {
+    # arranque: el volcán Antuco, la Sierra Velluda al suroeste y la Laguna del Laja al noreste
+    "tfield_topo_antuco": ("antuco", -37.404, -71.3583, 20.0, 320, 240, 100),
+    # Equipo vacío: el macizo granítico de Tricauco (alto Biobío) y sus lagunas
+    "tfield_topo_tricauco": ("tricauco", -37.7612, -71.6336, 12.0, 320, 194, 50),
+    # Toda la red vacía: el valle de Santiago y el frente cordillerano de la Falla San Ramón
+    "tfield_topo_sanramon": ("sanramon", -33.4778, -70.5013, 32.0, 320, 194, 100),
+    # chat sin mensajes: el cañón del río Malleco en el viaducto de Collipulli
+    "tfield_topo_malleco": ("malleco", -37.9629, -72.4387, 8.0, 310, 109, 10),
+    # Puntos vacío: el fiordo Comau (Hualaihué), con un estero que entra al este
+    "tfield_topo_fiordo": ("comau", -42.2687, -72.46, 18.0, 320, 121, 100),
+    # Rutas vacío: la Laguna del Laja y las coladas del Antuco que la represaron
+    "tfield_topo_laja": ("antuco", -37.3549, -71.3119, 16.0, 320, 121, 100),
+}
 
 
-def hsh(ix, iy, seed):
-    h = (ix * 374761393 + iy * 668265263 + seed * 144665) & 0xFFFFFFFF
-    h = ((h ^ (h >> 13)) * 1274126177) & 0xFFFFFFFF
-    return h ^ (h >> 16)
+def load(key):
+    r = json.load(open(os.path.join(HERE, "relieve", "recortes.json")))[key]
+    a = np.asarray(Image.open(os.path.join(HERE, "relieve", key + ".png")).convert("RGB")).astype(np.float64)
+    z = a[..., 0] * 256 + a[..., 1] + a[..., 2] / 256 - 32768
+    # agua: la batimetría de lagos y mar viene con decimales (SRTM, en metros enteros), y el mar
+    # bajo cero; las franjas raras de la orilla se cierran
+    water = ndimage.binary_closing((a[..., 2] > 0) | (z <= 0.5), iterations=3)
+    water = ndimage.binary_fill_holes(water)
+    lab, n = ndimage.label(water)
+    sizes = ndimage.sum(water, lab, range(1, n + 1))
+    water = np.isin(lab, [i + 1 for i, s in enumerate(sizes) if s >= 100])
+    lab, n = ndimage.label(water)
+    for i in range(1, n + 1):  # el agua, plana: el mar a cero; un lago, a la cota de su orilla
+        m = lab == i
+        if (z[m] <= 0.5).any():
+            z[m] = -5.0  # bajo la curva de 0 m: la costa la dibuja la orilla
+        else:
+            rim = ndimage.binary_dilation(m, iterations=2) & ~m
+            z[m] = np.percentile(z[rim], 10) - 0.5
+    return r, z, water
 
 
-def perlin(x, y, seed):
-    x0, y0 = np.floor(x).astype(np.int64), np.floor(y).astype(np.int64)
-    fx, fy = x - x0, y - y0
-
-    def grad(ix, iy, dx, dy):
-        a = hsh(ix, iy, seed).astype(np.float64) * (2 * math.pi / 4294967296.0)
-        return np.cos(a) * dx + np.sin(a) * dy
-
-    u = fx ** 3 * (fx * (fx * 6 - 15) + 10)
-    v = fy ** 3 * (fy * (fy * 6 - 15) + 10)
-    n00, n10 = grad(x0, y0, fx, fy), grad(x0 + 1, y0, fx - 1, fy)
-    n01, n11 = grad(x0, y0 + 1, fx, fy - 1), grad(x0 + 1, y0 + 1, fx - 1, fy - 1)
-    return (n00 + u * (n10 - n00)) * (1 - v) + (n01 + u * (n11 - n01)) * v
-
-
-def fbm(x, y, seed, octaves=3):
-    s, a, f = 0.0, 1.0, 1.0
-    for o in range(octaves):
-        s = s + a * perlin(x * f, y * f, seed + o * 17)
-        a, f = a * 0.5, f * 2.03
-    return s
+def grid(r, z, water, lat, lon, wkm, W, H):
+    n = 256 * 2 ** r["z"]
+    cx = (lon + 180) / 360 * n - r["x"]
+    cy = (0.5 - math.log(math.tan(math.pi / 4 + math.radians(lat) / 2)) / (2 * math.pi)) * n - r["y"]
+    mpp = 156543.03392 / 2 ** r["z"] * math.cos(math.radians(lat))  # Mercator: conforme, píxel cuadrado
+    step = wkm * 1000 / mpp / W
+    ys = cy + (np.arange(H + 1) - H / 2) * step
+    xs = cx + (np.arange(W + 1) - W / 2) * step
+    gy, gx = np.meshgrid(ys, xs, indexing="ij")
+    g = ndimage.map_coordinates(z, [gy, gx], order=3, mode="nearest")
+    w = ndimage.map_coordinates(water.astype(float), [gy, gx], order=1, mode="nearest") > 0.5
+    return g, w
 
 
-# quebradas: (posición a lo largo del valle, ladera -1 arriba-der. / +1 abajo-izq., hondura, ancho, largo)
-GULLIES = [(-170, -1, 30, 22, 110), (-110, -1, 55, 30, 160), (-55, -1, 25, 18, 80), (-5, -1, 60, 30, 170),
-           (60, -1, 40, 26, 120), (120, -1, 58, 30, 150), (175, -1, 30, 20, 90),
-           (-140, 1, 35, 26, 100), (-70, 1, 55, 30, 140), (-10, 1, 25, 18, 70), (60, 1, 50, 30, 130),
-           (130, 1, 32, 22, 90)]
-
-
-def height(x, y):
-    # el dominio se tuerce un poco: nada queda recto
-    x = x + 9 * fbm(x / 70 + 0.3, y / 70, 101)
-    y = y + 9 * fbm(x / 70, y / 70 + 5.1, 202)
-    ax, ay = 1.0, 0.62
-    n = math.hypot(ax, ay)
-    ax, ay = ax / n, ay / n
-    t = (x - 150) * ax + (y - 125) * ay  # a lo largo del valle
-    w = (x - 150) * -ay + (y - 125) * ax  # de través: + hacia la ladera de abajo a la izquierda
-    w = w - 10 * perlin(t / 90 + 0.5, 0.5, 5)  # el valle serpentea
-    floor = 38
-    side = np.where(w > 0, 0.5, 0.6)
-    d = np.maximum(np.abs(w) - floor, 0)
-    relief = side * d ** 1.12
-    z = -0.05 * t + relief
-    wa = np.abs(w)
-    for k, (t0, sgn, depth, width, length) in enumerate(GULLIES):
-        centre = t0 + 10 * perlin(wa / 40, k * 3.7 + 0.2, 9 + k)
-        reach = np.clip((length - (wa - floor)) / length, 0, 1)  # más honda abajo
-        reach = reach * np.clip((wa - floor) / 12, 0, 1)  # y se pierde en el fondo
-        inc = np.minimum(depth * reach, 0.55 * relief)  # nunca más honda que el cerro
-        wid = width * (0.5 + 0.8 * reach)
-        z = z - (np.sign(w) == sgn) * inc * np.maximum(0, 1 - np.abs(t - centre) / wid) ** 1.2
-    z = z - 6 * np.maximum(0, 1 - wa / floor)  # el cauce
-    return z + 2 * fbm(x / 45, y / 45, 77)
-
-
-def render():
-    gy, gx = np.mgrid[0:H + 1, 0:W + 1].astype(np.float64)
-    z = height(gx, gy)
-    gen = contourpy.contour_generator(gx, gy, z)
-    lo, hi = math.ceil(z.min() / STEP), math.floor(z.max() / STEP)
+def draw(g, w, W, H, interval, sigma=0.9):
+    gs = ndimage.gaussian_filter(g, sigma)
+    yy, xx = np.mgrid[0:gs.shape[0], 0:gs.shape[1]].astype(float)
     im = Image.new("L", (W * SS, H * SS), 0)
     d = ImageDraw.Draw(im)
-    for k in range(lo, hi + 1):
-        maestra = k % 5 == 0
-        for line in gen.lines(k * STEP):
-            pts = [(float(px) * SS, float(py) * SS) for px, py in line]
+
+    def lines(gen, level, fill, width):
+        for line in gen.lines(level):
+            pts = [(float(a) * SS, float(b) * SS) for a, b in line]
             if len(pts) > 1:
-                d.line(pts, fill=MAESTRA if maestra else NORMAL, width=round((1.5 if maestra else 1.0) * SS), joint="curve")
+                d.line(pts, fill=fill, width=round(width * SS), joint="curve")
+
+    if w.any():
+        mask = Image.fromarray((w * 255).astype("uint8")).resize((W * SS, H * SS), Image.BILINEAR)
+        im.paste(AGUA, mask=mask.point(lambda v: 255 if v > 127 else 0))
+    gen = contourpy.contour_generator(xx, yy, gs)
+    for k in range(max(1, math.ceil(gs.min() / interval)), math.floor(gs.max() / interval) + 1):
+        lines(gen, k * interval, MAESTRA if k % 5 == 0 else NORMAL, 1.5 if k % 5 == 0 else 1.0)
+    if w.any():  # orilla
+        lines(contourpy.contour_generator(xx, yy, ndimage.gaussian_filter(w.astype(float), 0.7)), 0.5, NORMAL, 1.0)
     return im.resize((W, H), Image.BOX)
 
 
+def c_image(name, im, comment):
+    w, h = im.size
+    px = im.tobytes()
+    out = [f"// {comment} · {w} × {h} px", f"static const uint8_t {name}_map[] = {{"]
+    for y in range(h):
+        out.append("    " + ", ".join(f"0x{v:02X}" for v in px[y * w:(y + 1) * w]) + ",")
+    out += ["};", "", f"const lv_image_dsc_t {name} = {{", "    .header.magic = LV_IMAGE_HEADER_MAGIC,",
+            "    .header.cf = LV_COLOR_FORMAT_A8,", f"    .header.w = {w},", f"    .header.h = {h},",
+            f"    .header.stride = {w},", f"    .data_size = sizeof({name}_map),", f"    .data = {name}_map,", "};", ""]
+    return out
+
+
 def main():
-    im = render()
-    px = list(im.tobytes())
-    out = ["// T-Field UI — curvas de nivel de la pantalla de arranque y las pantallas vacías",
-           "// (generado por fonts/topo.py; no editar)", "", "#ifdef LV_LVGL_H_INCLUDE_SIMPLE", '#include "lvgl.h"',
-           "#else", '#include "lvgl.h"', "#endif", "",
-           f"// {W} × {H} px, A8: la opacidad de cada curva; el color lo pone el tema",
-           "static const uint8_t tfield_topo_map[] = {"]
-    for y in range(H):
-        out.append("    " + ", ".join(f"0x{v:02X}" for v in px[y * W:(y + 1) * W]) + ",")
-    out += ["};", "", "const lv_image_dsc_t tfield_topo = {",
-            "    .header.magic = LV_IMAGE_HEADER_MAGIC,", "    .header.cf = LV_COLOR_FORMAT_A8,",
-            f"    .header.w = {W},", f"    .header.h = {H},", f"    .header.stride = {W},",
-            "    .data_size = sizeof(tfield_topo_map),", "    .data = tfield_topo_map,", "};", ""]
+    out = ["// T-Field UI — curvas de nivel de lugares reales de Chile, para el arranque y las pantallas",
+           "// vacías (generado por fonts/topo.py; no editar). A8: la opacidad; el color lo pone el tema.",
+           "#ifdef LV_LVGL_H_INCLUDE_SIMPLE", '#include "lvgl.h"', "#else", '#include "lvgl.h"', "#endif", ""]
+    cache = {}
+    for name, (key, lat, lon, wkm, W, H, interval) in IMAGES.items():
+        if key not in cache:
+            cache[key] = load(key)
+        g, w = grid(*cache[key], lat, lon, wkm, W, H)
+        im = draw(g, w, W, H, interval)
+        im.save(f"/tmp/{name}.png")
+        out += c_image(name, im, f"{key}: {lat}, {lon} · {wkm:g} km de ancho · curvas cada {interval} m")
+        print(name, im.size)
     with open(os.path.join(HERE, "tfield_topo.c"), "w") as fh:
         fh.write("\n".join(out))
-    im.save("/tmp/tfield_topo.png")
-    print("tfield_topo.c:", im.size)
 
 
 if __name__ == "__main__":

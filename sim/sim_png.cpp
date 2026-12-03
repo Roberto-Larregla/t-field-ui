@@ -113,6 +113,8 @@ int main(int argc, char **argv)
         std::snprintf(red, sizeof(red), tfield::tr("Toda la red %d"), 0);
         click(by_text(app.team_screen.group, red, true));
         render(out + "/vacia_red.raw");
+        app.show_splash(); // con las mismas curvas de nivel
+        render(out + "/arranque.raw");
         return 0;
     }
 
