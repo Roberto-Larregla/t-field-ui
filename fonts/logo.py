@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Genera tfield_logo.c: el logo "T-Field UI" con la i de Field hecha antena (dos ondas por
+"""Genera tfield_logo.c: el logo "T-Field" con la i de Field hecha antena (dos ondas por
 lado), en dos imágenes A8 del mismo tamaño que se apilan: la tinta (letras y antena) y el
 acento (punta y ondas). Se colorean en la pantalla, así sirven para el tema claro y el oscuro.
 
@@ -13,7 +13,7 @@ from PIL import Image, ImageDraw, ImageFont
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 FONT = os.path.join(HERE, "src", "AtkinsonHyperlegible-Bold.ttf")
-SIZE = 42   # tamaño de la letra en la pantalla de arranque
+SIZE = 50   # tamaño de la letra en la pantalla de arranque
 SS = 4      # sobremuestreo: se dibuja grande y se reduce (bordes suaves)
 
 
@@ -30,7 +30,7 @@ def measure(f, size):
 def draw(size):
     f = ImageFont.truetype(FONT, size * SS)
     A, w = measure(f, size * SS)
-    pre, post = "T-F", "eld UI"
+    pre, post = "T-F", "eld"
     xp = f.getlength(pre)
     wi = f.getlength(pre + "i") - xp
     W = int(xp + wi + f.getlength(post)) + SS * 2
@@ -116,7 +116,7 @@ def svg():
     wi = hmtx[cmap[ord("i")]][0]
     cx = x + wi / 2
     x += wi
-    text("eld UI")
+    text("eld")
     width = x
     wb = w * 0.9
     bw, bh = wb * 1.55, A * 0.19
@@ -142,8 +142,8 @@ def svg():
     y_top = top - A * 0.45 * math.sin(math.radians(32)) - w * 0.42
     desc = -min(0, bounds("U")[1])
     vb = f"0 {y_top:.0f} {width:.0f} {-y_top + desc + 10:.0f}"
-    out = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{vb}" role="img" aria-label="T-Field UI">'
-           f"<title>T-Field UI</title><defs>{mask}</defs>"
+    out = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{vb}" role="img" aria-label="T-Field">'
+           f"<title>T-Field</title><defs>{mask}</defs>"
            f'<g fill="currentColor">{"".join(paths)}{"".join(ink)}</g>'
            f'<g fill="var(--logo-acento, #146a72)" stroke="var(--logo-acento, #146a72)" stroke-linecap="round">'
            f'{acc[0].replace("/>", " stroke=\"none\"/>")}{"".join(acc[1:])}</g></svg>\n')

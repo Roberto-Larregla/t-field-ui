@@ -776,10 +776,10 @@ void SettingsScreen::refresh_tiles()
 
 void SettingsScreen::sec_screen()
 {
-    Row &b = add(CHOICE, tr("Brillo"), tr("Lo que m\xC3\xA1s influye en la bater\xC3\xAD" "a"));
+    Row &b = add(CHOICE, tr("Brillo"), "");
     b.text = [this] { return pct(ST.brightness); };
     b.step = [this](int d, bool w) { EDIT(s.brightness = pick<uint8_t>({20, 40, 60, 80, 100}, s.brightness, d, w)); };
-    Row &o = add(CHOICE, tr("Apagar pantalla tras"), tr("Se enciende con cualquier tecla o el trackball"));
+    Row &o = add(CHOICE, tr("Apagar pantalla tras"), "");
     o.text = [this] { return secs_text(ST.screen_off_s); };
     o.step = [this](int d, bool w) {
         // "Nunca" al final: es lo que más gasta
@@ -788,7 +788,7 @@ void SettingsScreen::sec_screen()
         uint32_t n = pick<uint32_t>(v, cur, d, w);
         EDIT(s.screen_off_s = (uint16_t)(n == 100000 ? 0 : n));
     };
-    Row &k = add(TOGGLE, tr("Luz del teclado"), tr("Se apaga junto con la pantalla"));
+    Row &k = add(TOGGLE, tr("Luz del teclado"), "");
     k.get = [this] { return ST.kbd_light; };
     k.set = [this](bool v) {
         EDIT(s.kbd_light = v);
@@ -799,40 +799,39 @@ void SettingsScreen::sec_screen()
         static const char *n[] = {"Claro", "Oscuro", "Autom\xC3\xA1tico"};
         return std::string(tr(n[ST.theme % 3]));
     };
-    th.detail = [this] {
-        static const char *d[] = {"Para el d\xC3\xAD" "a y el sol", "No encandila de noche (no ahorra bater\xC3\xAD" "a)",
-                                  "Oscuro entre la puesta y la salida del sol"};
-        return std::string(tr(d[ST.theme % 3]));
-    };
     th.step = [this](int d, bool w) { EDIT(s.theme = (uint8_t)pick<int>({0, 1, 2}, s.theme, d, w)); };
     Row &lg = add(CHOICE, tr("Idioma"), "");
     lg.text = [this] { return std::string(ST.lang ? "English" : "Espa\xC3\xB1ol"); };
-    lg.detail = [this] { return std::string(tr("Toda la interfaz y el texto del SOS")); };
     lg.step = [this](int d, bool w) { EDIT(s.lang = (uint8_t)pick<int>({0, 1}, s.lang, d, w)); };
     add(NOTE, tr("Brillo bajo y apagado r\xC3\xA1pido son lo que m\xC3\xA1s alarga la bater\xC3\xAD" "a. La radio y el GPS gastan mucho menos que la pantalla encendida."));
 }
 
 void SettingsScreen::sec_gps()
 {
-    Row &g = add(TOGGLE, tr("GPS"), tr("Apagado: sin posici\xC3\xB3n, rutas ni distancias"));
+    Row &g = add(TOGGLE, tr("GPS"), "");
     g.get = [this] { return ST.gps; };
     g.set = [this](bool v) {
         EDIT(s.gps = v);
         return true;
     };
     auto gps_on = [this] { return ST.gps; };
-    Row &p = add(CHOICE, tr("Enviar mi posici\xC3\xB3n cada"), tr("A la red: tu equipo te ve en su mapa"));
+    Row &p = add(CHOICE, tr("Enviar mi posici\xC3\xB3n cada"), "");
     p.text = [this] { return secs_text(ST.pos_every_s); };
     p.step = [this](int d, bool w) { EDIT(s.pos_every_s = pick<uint16_t>({60, 120, 300, 600, 900, 1800, 3600}, s.pos_every_s, d, w)); };
     p.enabled = gps_on;
-    Row &m = add(TOGGLE, tr("Enviar antes si me muevo"), tr("Posici\xC3\xB3n inteligente: al avanzar unos 100 m"));
+    Row &m = add(TOGGLE, tr("Enviar antes si me muevo"), "");
     m.get = [this] { return ST.pos_smart; };
     m.set = [this](bool v) {
         EDIT(s.pos_smart = v);
         return true;
     };
     m.enabled = gps_on;
-    Row &t = add(CHOICE, tr("Punto de ruta cada"), tr("Al grabar. M\xC3\xA1s seguido: ruta m\xC3\xA1s fina y m\xC3\xA1s bater\xC3\xAD" "a"));
+    // posición inteligente de Meshtastic: al moverse (unos 100 m), como mucho una vez cada tanto
+    Row &mi = add(CHOICE, tr("Al moverme, enviar cada"), "");
+    mi.text = [this] { return secs_text(ST.pos_smart_s); };
+    mi.step = [this](int d, bool w) { EDIT(s.pos_smart_s = pick<uint16_t>({15, 30, 60, 120, 300}, s.pos_smart_s, d, w)); };
+    mi.enabled = [this] { return ST.gps && ST.pos_smart; };
+    Row &t = add(CHOICE, tr("Grabar la ruta cada"), "");
     t.text = [this] { return secs_text(ST.track_every_s); };
     t.step = [this](int d, bool w) { EDIT(s.track_every_s = pick<uint8_t>({5, 10, 30, 60}, s.track_every_s, d, w)); };
     t.enabled = gps_on;
@@ -841,22 +840,16 @@ void SettingsScreen::sec_gps()
 
 void SettingsScreen::sec_messages()
 {
-    Row &f = add(TOGGLE, tr("Chats de mi equipo primero"), tr("Arriba en el inicio y en Mensajes"), true);
+    Row &f = add(TOGGLE, tr("Chats de mi equipo primero"), "", true);
     f.get = [this] { return ST.team_first; };
     f.set = [this](bool x) {
         EDIT(s.team_first = x);
         return true;
     };
     Row &q = add(ACTION, tr("Respuestas r\xC3\xA1pidas"), "");
-    q.detail = [this] {
-        std::string out;
-        for (auto &t : app_->quick().text)
-            out += (out.empty() ? "" : " \xC2\xB7 ") + t;
-        return out;
-    };
     q.text = [] { return std::string(tr("Editar")); };
     q.act = [this] { app_->show(ScreenId::QuickReplies); };
-    Row &k = add(CHOICE, tr("Borrar mensajes de m\xC3\xA1s de"), tr("Se borran solos; los canales quedan"));
+    Row &k = add(CHOICE, tr("Borrar mensajes de m\xC3\xA1s de"), "");
     k.text = [this] {
         switch (ST.msg_keep_days) {
         case 1: return std::string(tr("1 d\xC3\xAD" "a"));
@@ -866,7 +859,7 @@ void SettingsScreen::sec_messages()
         }
     };
     k.step = [this](int d, bool w) { EDIT(s.msg_keep_days = pick<uint8_t>({0, 1, 7, 30}, s.msg_keep_days, d, w)); };
-    Row &x = add(ACTION, tr("Borrar todos los chats"), tr("Los directos desaparecen y los canales quedan vac\xC3\xAD" "os"));
+    Row &x = add(ACTION, tr("Borrar todos los chats"), "");
     x.text = [] { return std::string(tr("Borrar")); };
     x.confirm = true;
     x.act = [this] { app_->clear_all_chats(); };
@@ -920,7 +913,7 @@ void SettingsScreen::sec_mode(int i)
         edit([&](ModeValues &m) { m.pos_smart = v; });
         return true;
     };
-    Row &t = add(CHOICE, tr("Punto de ruta cada"), "");
+    Row &t = add(CHOICE, tr("Grabar la ruta cada"), "");
     t.text = [this, i] { return secs_text(MV.track_every_s); };
     t.step = [edit](int d, bool w) { edit([&](ModeValues &m) { m.track_every_s = pick<uint8_t>({5, 10, 30, 60}, m.track_every_s, d, w); }); };
     Row &u = add(ACTION, tr("Usar este modo"), "");
@@ -944,17 +937,14 @@ void SettingsScreen::sec_mode(int i)
 
 void SettingsScreen::sec_map()
 {
-    Row &n = add(TOGGLE, tr("Solo mi equipo en el mapa"), tr("Tambi\xC3\xA9n en el mapa: capa \xC2\xAB" "Otros nodos de la red\xC2\xBB"), true);
+    Row &n = add(TOGGLE, tr("Mostrar solo mi equipo en el mapa"), "", true);
     n.get = [this] { return ST.map_team_only; };
     n.set = [this](bool x) {
         EDIT(s.map_team_only = x);
         return true;
     };
-    Row &t = add(TOGGLE, tr("Guardar solos los puntos de mi equipo"), "", true);
+    Row &t = add(TOGGLE, tr("Autoguardar puntos de mi equipo"), "", true);
     t.get = [this] { return ST.pts_team == PointPolicy::Auto; };
-    t.detail = [this] {
-        return std::string(ST.pts_team == PointPolicy::Auto ? tr("Se agregan solos a tus puntos") : tr("Aparecen en Mensajes con \xC2\xAB" "Guardar punto\xC2\xBB"));
-    };
     t.set = [this](bool x) {
         EDIT(s.pts_team = x ? PointPolicy::Auto : PointPolicy::Ask);
         return true;
@@ -1085,10 +1075,10 @@ void SettingsScreen::sec_sos()
             return true;
         };
     };
-    Row &d = add(TOGGLE, tr("Directo a cada miembro"), tr("Con confirmaci\xC3\xB3n de que lo recibieron"), true);
+    Row &d = add(TOGGLE, tr("Directo a cada miembro"), "", true);
     d.get = [this] { return ST.sos_direct; };
     d.set = guarded(&Settings::sos_direct, (int)rows_.size() - 1);
-    Row &p = add(TOGGLE, "", tr("Cualquier nodo cercano puede verlo y ayudar"));
+    Row &p = add(TOGGLE, "", "");
     p.heading = [this] {
         for (auto &ch : app_->chats())
             if (ch.is_channel && ch.channel == 0)
@@ -1099,13 +1089,10 @@ void SettingsScreen::sec_sos()
     p.set = guarded(&Settings::sos_public, (int)rows_.size() - 1);
     Row &t = add(TOGGLE, "", "", true);
     t.heading = [this] { return ST.channel.on ? tr("Canal privado (") + ST.channel.name + ")" : std::string(tr("Canal privado")); };
-    t.detail = [this] {
-        return std::string(ST.channel.on ? tr("Todo tu equipo en un solo env\xC3\xADo") : tr("Primero crea uno en Canal privado"));
-    };
     t.get = [this] { return ST.sos_team_ch && ST.channel.on; };
     t.set = guarded(&Settings::sos_team_ch, (int)rows_.size() - 1);
     t.enabled = [this] { return ST.channel.on; };
-    Row &e = add(CHOICE, tr("Repetir cada"), tr("Hasta que lo canceles"));
+    Row &e = add(CHOICE, tr("Repetir cada"), "");
     e.text = [this] { return std::to_string(ST.sos_every_min) + tr(" min"); };
     e.step = [this](int dir, bool w) { EDIT(s.sos_every_min = pick<uint8_t>({1, 2, 5}, s.sos_every_min, dir, w)); };
     add(NOTE, tr("El SOS se activa manteniendo presionado el bot\xC3\xB3n SOS del inicio, y se cancela de la misma forma."));
@@ -1113,7 +1100,7 @@ void SettingsScreen::sec_sos()
 
 void SettingsScreen::sec_node()
 {
-    Row &s = add(TEXT, tr("Nombre corto"), tr("4 letras (\xC3\xB1 o tildes ocupan 2) \xC2\xB7 mapa y mensajes"));
+    Row &s = add(TEXT, tr("Nombre corto"), "");
     lv_obj_set_width(s.value, 64);
     limit_bytes(s.value, SHORT_NAME_MAX_BYTES);
     s.current = [this] { return ST.short_name; };
@@ -1123,7 +1110,7 @@ void SettingsScreen::sec_node()
             return; // vacío no: se queda el anterior
         EDIT(s.short_name = n);
     };
-    Row &l = add(TEXT, tr("Nombre largo"), tr("En la ficha del nodo"));
+    Row &l = add(TEXT, tr("Nombre largo"), "");
     lv_obj_set_width(l.value, 150);
     limit_bytes(l.value, LONG_NAME_MAX_BYTES);
     l.current = [this] { return ST.long_name; };
@@ -1176,7 +1163,7 @@ void SettingsScreen::sec_radio()
         p_preset_ = (uint8_t)(wrap ? (j % n + n) % n : std::clamp(j, 0, n - 1));
         refresh_rows();
     };
-    Row &h = add(CHOICE, tr("Saltos m\xC3\xA1ximos"), tr("Veces que se retransmite un mensaje \xC2\xB7 3 por defecto"));
+    Row &h = add(CHOICE, tr("Saltos m\xC3\xA1ximos"), tr("Veces que se retransmite un mensaje"));
     h.text = [this] { return std::to_string(p_hops_); };
     h.step = [this](int d, bool wrap) {
         int j = p_hops_ + d;

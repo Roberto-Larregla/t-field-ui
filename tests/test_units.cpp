@@ -206,6 +206,7 @@ TEST(ajustes_texto)
     s.region = 1;
     s.preset = 3;
     s.hops = 5;
+    s.pos_smart_s = 120;
     s.modes[1] = ModeValues{60, 0, true, 2, 1800, false, 5};
     Settings r = settings_from_text(settings_to_text(s));
     CHECK(r.modes[1] == s.modes[1]);
@@ -218,6 +219,7 @@ TEST(ajustes_texto)
     CHECK_EQ((int)r.screen_off_s, 0);
     CHECK_EQ(r.kbd_light, false);
     CHECK_EQ((int)r.pos_every_s, 120);
+    CHECK_EQ((int)r.pos_smart_s, 120);
     CHECK_EQ((int)r.pts_others, (int)PointPolicy::Ignore);
     CHECK_EQ(r.sos_direct, false);
     CHECK_EQ((int)r.sos_every_min, 5);

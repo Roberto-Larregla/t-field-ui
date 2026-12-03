@@ -122,7 +122,7 @@ lv_obj_t *splash_create(lv_obj_t *parent)
     lv_obj_add_event_cb(
         bg, [](lv_event_t *e) { delete static_cast<Segments *>(lv_event_get_user_data(e)); }, LV_EVENT_DELETE, seg);
 
-    // logo, "para Meshtastic", la línea y los colores de los accesos: un bloque centrado en la
+    // logo, "UI para Meshtastic", la línea y los colores de los accesos: un bloque centrado en la
     // pantalla (el logo es una antena que transmite: dos capas, letras y ondas)
     const int32_t sq = 12, gap = 6, w = 5 * sq + 4 * gap;
     const int32_t logo_h = tfield_logo_ink.header.h, sub_h = lv_font_get_line_height(&tfield_font_14b);
@@ -139,7 +139,7 @@ lv_obj_t *splash_create(lv_obj_t *parent)
     lv_obj_set_style_image_recolor_opa(waves, LV_OPA_COVER, 0);
     ui::align(waves, LV_ALIGN_TOP_MID, 0, y);
     y += logo_h + 8;
-    lv_obj_t *sub = label(scr, &tfield_font_14b, col::BLUE, tr("para Meshtastic"));
+    lv_obj_t *sub = label(scr, &tfield_font_14b, col::BLUE, tr("UI para Meshtastic"));
     ui::align(sub, LV_ALIGN_TOP_MID, 0, y);
     y += sub_h + 6;
     lv_obj_t *rule = box(scr, 0, 0, 150, 2, col::BLUE);
