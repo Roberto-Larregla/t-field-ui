@@ -32,7 +32,7 @@ struct Peer {
 };
 
 static Peer peers[] = {
-    {2, "GEO2", "Geolog\xC3\xAD" "a 2", "cliente", "T-Deck Plus", col::PURPLE, 452, 452, true, 64, 3.92f, 6.5f, -92, 0, 4, 20, 90, 6, true, false, true},
+    {2, "EQ2", "Equipo 2", "cliente", "T-Deck Plus", col::PURPLE, 452, 452, true, 64, 3.92f, 6.5f, -92, 0, 4, 20, 90, 6, true, false, true},
     {3, "VEH1", "Camioneta", "cliente", "Heltec V3", col::AMBER, 96, -1096, true, 18, 3.55f, -8.0f, -118, 1, 0, 38 * 60, 38 * 60, 8, true, false, true},
     {4, "BASE", "Campamento", "cliente", "RAK WisBlock", col::BLUE, -1697, -1697, true, 101, 4.98f, 2.25f, -104, 0, 3, 2 * 60, 4 * 60, 3, true, false, true},
     {5, "RPT1", "Repetidor cerro", "repetidor", "RAK WisBlock", col::GREEN, 5712, -1007, true, 91, 4.11f, -1.5f, -110, 0, 2, 12 * 60, 15 * 60, 4, true, true, true},
@@ -89,7 +89,7 @@ std::vector<TeamNode> team(uint32_t elapsed_s)
 uint32_t now_epoch(int hour, int minute) { return epoch_from_utc(2026, 11, 20, hour + 3, minute, 0); }
 
 int tz_shift_h = 0; // Ajustes › Zona horaria, respecto de Chile continental en verano (UTC−3)
-std::string short_name = "GEO1";
+std::string short_name = "EQ1";
 
 Status status(int hour, int minute)
 {
@@ -119,7 +119,7 @@ Status status(int hour, int minute)
 std::vector<Chat> chats()
 {
     return {
-        {"geo2", "GEO2", false, "14:30", "Afloramiento en la quebrada, tomo muestras", 1, col::PURPLE},
+        {"eq2", "EQ2", false, "14:30", "Llegamos al mirador, todo bien", 1, col::PURPLE},
         {"terreno", "Terreno", true, "14:12", "BASE: Almuerzo a las 15:00", 1, 0, 1},
         {"longfast", "LongFast", true, "14:02", "VEH1: Camioneta en el port\xC3\xB3n norte", 0, 0, 0},
         {"base", "BASE", false, "13:40", "Recibido, quedo atento", 0, col::BLUE},
@@ -129,13 +129,13 @@ std::vector<Chat> chats()
 std::vector<std::pair<std::string, std::vector<Message>>> messages()
 {
     return {
-        {"geo2",
-         {{"T\xC3\xBA", 0, true, "14:05", "Voy al afloramiento P4", "Entregado"},
-          {"GEO2", col::PURPLE, false, "14:21", "Ok, nosotros seguimos por la quebrada", ""},
-          {"GEO2", col::PURPLE, false, "14:30", "Afloramiento en la quebrada, tomo muestras", ""}}},
+        {"eq2",
+         {{"T\xC3\xBA", 0, true, "14:05", "Voy al mirador, P4", "Entregado"},
+          {"EQ2", col::PURPLE, false, "14:21", "Ok, nosotros seguimos por la quebrada", ""},
+          {"EQ2", col::PURPLE, false, "14:30", "Llegamos al mirador, todo bien", ""}}},
         {"terreno",
          {{"BASE", col::BLUE, false, "13:58", "Llegando al punto 4, todo en orden", ""},
-          {"GEO2", col::PURPLE, false, "14:06", "Vamos subiendo por la quebrada", ""},
+          {"EQ2", col::PURPLE, false, "14:06", "Vamos subiendo por la quebrada", ""},
           {"BASE", col::BLUE, false, "14:12", "Almuerzo a las 15:00", ""}}},
         {"base",
          {{"T\xC3\xBA", 0, true, "13:38", "Salimos del campamento", "Entregado"},
@@ -146,7 +146,7 @@ std::vector<std::pair<std::string, std::vector<Message>>> messages()
     };
 }
 
-// Rastro de ejemplo: GEO2 subió por la quebrada; la camioneta vino por el camino
+// Rastro de ejemplo: EQ2 subió por la quebrada; la camioneta vino por el camino
 static void demo_trails(App &app)
 {
     for (int i = 0; i <= 30; i++) {
@@ -195,8 +195,8 @@ std::vector<Waypoint> waypoints()
         double e, n;
     } ws[] = {{"P1 Campamento", "09:12", -1697, -1697},
               {"P2 Quebrada", "12:40", -930, -760},
-              {"P3 Contacto", "13:51", -380, -260},
-              {"P4 Afloramiento", "14:05", 640, 820}};
+              {"P3 Cruce", "13:51", -380, -260},
+              {"P4 Mirador", "14:05", 640, 820}};
     std::vector<Waypoint> out;
     uint32_t id = 1;
     for (auto &w : ws) {
@@ -271,12 +271,12 @@ std::vector<SavedTrack> saved_tracks()
     return {st};
 }
 
-Waypoint shared_from_geo2()
+Waypoint shared_from_eq2()
 {
     Waypoint w;
-    w.name = "Veta de cuarzo";
-    w.note = "Muestra M-12";
-    w.from = "GEO2";
+    w.name = "Vertiente";
+    w.note = "Agua para recargar";
+    w.from = "EQ2";
     w.time = "14:36";
     w.epoch = now_epoch(14, 36);
     local_to_latlon(520, 380, w.lat, w.lon);
@@ -284,11 +284,11 @@ Waypoint shared_from_geo2()
     return w;
 }
 
-// Ajustes de ejemplo: canal privado "Terreno" con GEO2 y BASE unidos; VEH1 invitado sin respuesta
+// Ajustes de ejemplo: canal privado "Terreno" con EQ2 y BASE unidos; VEH1 invitado sin respuesta
 Settings settings()
 {
     Settings s;
-    s.team = {2, 3, 4, 5}; // GEO2, VEH1, BASE y el repetidor
+    s.team = {2, 3, 4, 5}; // EQ2, VEH1, BASE y el repetidor
     s.channel.on = true;
     s.channel.name = "Terreno";
     s.channel.chat_id = "terreno";

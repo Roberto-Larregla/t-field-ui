@@ -101,8 +101,8 @@ struct Settings {
     TeamChannel channel;
     std::vector<ChannelMember> members;
     // Nodo y hora
-    std::string short_name = "GEO1";
-    std::string long_name = "Geolog\xC3\xAD" "a 1";
+    std::string short_name = "EQ1";
+    std::string long_name = "Equipo 1";
     uint8_t tz = 0; // índice en time_zones()
     // Radio (Avanzado)
     uint8_t region = 0; // índice en lora_regions()

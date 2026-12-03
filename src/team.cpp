@@ -19,7 +19,7 @@ using namespace ui;
 //
 //   0 ┌ Esc 2 👥 Equipo              [Pedir posiciones] ┐  franja morada
 //  22 ├ (Mi equipo 4) (Toda la red 6)   3 de 4 en contacto ┤
-//  46 ├ ┌ GEO2 Geología 2  ahora ┐ ┌ VEH1 Camioneta 38 min ┐ ┤
+//  46 ├ ┌ EQ2 Equipo 2    ahora ┐ ┌ VEH1 Camioneta 38 min ┐ ┤
 //     │ │ 640 m            ↗ NE  │ │ 1,1 km            ← O  │ │
 //     │ │ desnivel −4 m          │ │ desnivel +80 m         │ │
 //     │ │ ▬▬▬▬▬▬▬▬▬▬▬▬     64%  │ │ ▬▬           18%       │ │

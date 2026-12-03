@@ -57,7 +57,7 @@ APP_TEST(prueba_al_azar)
     static const uint32_t keys[] = {LV_KEY_ESC, LV_KEY_ENTER, LV_KEY_ENTER, LV_KEY_UP,   LV_KEY_DOWN, LV_KEY_DOWN,
                                     LV_KEY_LEFT, LV_KEY_RIGHT, LV_KEY_NEXT, LV_KEY_PREV, LV_KEY_BACKSPACE, '1',
                                     '2',        '3',          '4',         '+',         '-',          'x'};
-    static const char *froms[] = {"GEO2", "VEH1", "BASE", "MNT4", "Q7XA", "NUEV", ""};
+    static const char *froms[] = {"EQ2", "VEH1", "BASE", "MNT4", "Q7XA", "NUEV", ""};
     std::vector<uint32_t> extra_nodes;
     uint32_t elapsed = 0;
     int bad_screen = 0, bad_group = 0;
@@ -104,7 +104,7 @@ APP_TEST(prueba_al_azar)
                 w.from = from;
                 w.lat = -33.64 + (int)(r() % 200 - 100) * 0.0005;
                 w.lon = -70.35 + (int)(r() % 200 - 100) * 0.0005;
-                app->receive_waypoint(w, r() % 2 ? "geo2" : "longfast");
+                app->receive_waypoint(w, r() % 2 ? "eq2" : "longfast");
                 break;
             }
             case 3: {

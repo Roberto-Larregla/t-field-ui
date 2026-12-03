@@ -85,7 +85,7 @@ APP_TEST(navegacion_esc)
     app->show_node(2);
     app->open_direct_chat(2);
     CHECK(app->current() == ScreenId::Messages);
-    CHECK_EQ(app->messages_screen.current, std::string("geo2"));
+    CHECK_EQ(app->messages_screen.current, std::string("eq2"));
     th::key(LV_KEY_ESC);
     CHECK(app->current() == ScreenId::Home);
     th::key(LV_KEY_ESC); // en el inicio no pasa nada
@@ -155,14 +155,14 @@ APP_TEST(sos_destinos_y_confirmaciones)
     app->trigger_sos();
     CHECK(app->sos_active());
     CHECK_EQ(rec.sos.size(), (size_t)1);
-    CHECK(rec.sos[0].rfind("1|SOS GEO1 19H", 0) == 0);
+    CHECK(rec.sos[0].rfind("1|SOS EQ1 19H", 0) == 0);
     CHECK(rec.sos[0].find("|longfast,terreno|2,3,4") != std::string::npos); // RPT1 (repetidor) no va
     CHECK(th::visible_text("SOS ACTIVO"));
     CHECK(th::visible_text("esperando confirmaci"));
     app->sos_ack(2);
     app->sos_ack(4);
     app->sos_ack(99); // un nodo que no estaba: se ignora
-    CHECK(th::visible_text("Lo recibieron: GEO2 y BASE"));
+    CHECK(th::visible_text("Lo recibieron: EQ2 y BASE"));
     CHECK(th::visible_text("Esperando: VEH1"));
     th::tick(2 * 60 * 1000 + 100);
     CHECK_EQ(rec.sos.size(), (size_t)2);
@@ -176,7 +176,7 @@ APP_TEST(sos_destinos_y_confirmaciones)
     CHECK(th::visible_text("SOS ACTIVO"));
     th::hold(206, 212, 2400); // mantener para cancelar
     CHECK(!app->sos_active());
-    CHECK(rec.sos.back().rfind("0|SOS cancelado GEO1", 0) == 0);
+    CHECK(rec.sos.back().rfind("0|SOS cancelado EQ1", 0) == 0);
     CHECK(rec.sos.back().find("|2,3,4") != std::string::npos);
     CHECK(!th::visible_text("SOS activo"));
 }
@@ -268,7 +268,7 @@ APP_TEST(canal_privado)
     k[0] = 9;
     app->receive_channel_invite(3, "Cumbre", k);
     uint32_t inv = 0;
-    for (auto &m : app->messages("geo2"))
+    for (auto &m : app->messages("eq2"))
         (void)m;
     std::string vchat;
     for (auto &c : app->chats())
@@ -321,8 +321,8 @@ APP_TEST(puntos_recibidos)
     app->receive_waypoint(w, "longfast");
     CHECK_EQ(app->waypoints().size(), n0 + 1);
     // del equipo: se guarda solo
-    w.from = "GEO2";
-    app->receive_waypoint(w, "geo2");
+    w.from = "EQ2";
+    app->receive_waypoint(w, "eq2");
     CHECK_EQ(app->waypoints().size(), n0 + 2);
     // de un nodo sin chat todavía: el chat se crea y el aviso se ve
     s.pts_others = PointPolicy::Ask;
@@ -340,19 +340,19 @@ APP_TEST(puntos_recibidos)
 APP_TEST(mensajes_limites)
 {
     Message m;
-    m.from = "GEO2";
+    m.from = "EQ2";
     m.time = "14:40";
     for (int i = 0; i < 300; i++) {
         m.text = "mensaje " + std::to_string(i);
-        app->add_message("geo2", m);
+        app->add_message("eq2", m);
     }
-    CHECK(app->messages("geo2").size() <= 100); // memoria acotada
-    CHECK_EQ(app->messages("geo2").back().text, std::string("mensaje 299"));
+    CHECK(app->messages("eq2").size() <= 100); // memoria acotada
+    CHECK_EQ(app->messages("eq2").back().text, std::string("mensaje 299"));
     m.text = std::string(300, 'x');
-    app->add_message("geo2", m);
+    app->add_message("eq2", m);
     app->show(ScreenId::Messages);
-    app->open_chat("geo2");
-    app->messages_screen.show_chat("geo2");
+    app->open_chat("eq2");
+    app->messages_screen.show_chat("eq2");
     th::tick(100);
     CHECK(lv_obj_get_child_count(app->messages_screen.conversation()) <= 60); // no dibuja cientos de burbujas
     // mensaje a un chat desconocido: se crea
@@ -376,7 +376,7 @@ APP_TEST(mensajes_limites)
     th::key(LV_KEY_ENTER);
     CHECK(!rec.sent.empty());
     if (!rec.sent.empty())
-        CHECK(rec.sent.back().size() <= std::string("geo2|").size() + MSG_MAX_BYTES);
+        CHECK(rec.sent.back().size() <= std::string("eq2|").size() + MSG_MAX_BYTES);
     // vacío o solo espacios: no se envía
     size_t n = rec.sent.size();
     th::type("   ");
@@ -387,15 +387,15 @@ APP_TEST(mensajes_limites)
 APP_TEST(mensajes_no_saltan)
 {
     Message m;
-    m.from = "GEO2";
+    m.from = "EQ2";
     m.time = "14:40";
     for (int i = 0; i < 40; i++) {
         m.text = "linea " + std::to_string(i);
-        app->add_message("geo2", m);
+        app->add_message("eq2", m);
     }
     app->show(ScreenId::Messages);
-    app->open_chat("geo2");
-    app->messages_screen.show_chat("geo2");
+    app->open_chat("eq2");
+    app->messages_screen.show_chat("eq2");
     th::tick(50);
     lv_obj_t *conv = app->messages_screen.conversation();
     lv_obj_scroll_to_y(conv, 0, LV_ANIM_OFF); // leyendo lo de arriba
@@ -415,7 +415,7 @@ APP_TEST(chats_fuera_del_equipo_en_gris)
     for (auto &c : app->chats()) {
         if (c.id == "longfast")
             CHECK(app->chat_outside_team(c)); // canal público
-        if (c.id == "geo2")
+        if (c.id == "eq2")
             CHECK(!app->chat_outside_team(c)); // compañero
     }
 }
@@ -795,10 +795,10 @@ APP_TEST(mapa_limpio_y_nombres)
     app->show(ScreenId::Map);
     th::tick(30);
     // limpio: sin nombres; elegir un compañero muestra su ficha
-    CHECK(!th::visible_text("GEO2"));
+    CHECK(!th::visible_text("EQ2"));
     app->show_node_on_map(2);
     th::tick(30);
-    CHECK(th::visible_text("GEO2 \xC2\xB7 "));
+    CHECK(th::visible_text("EQ2 \xC2\xB7 "));
     CHECK(th::visible_text("Enter: ficha"));
     th::key(LV_KEY_ESC); // la suelta y sigue en el mapa (queda su rastro, con su nombre)
     CHECK(app->current() == ScreenId::Map);
@@ -806,7 +806,7 @@ APP_TEST(mapa_limpio_y_nombres)
     app->show(ScreenId::Home);
     app->show(ScreenId::Map); // al volver, sin rastro: limpio otra vez
     th::tick(30);
-    CHECK(!th::visible_text("GEO2"));
+    CHECK(!th::visible_text("EQ2"));
     // Capas: cada una con el ojo (se ve) y la etiqueta (nombres siempre)
     lv_group_t *g = app->map_screen.group;
     lv_obj_t *layers = app->map_screen.layers_button();
@@ -861,7 +861,7 @@ APP_TEST(mapa_limpio_y_nombres)
     app->map_screen.focus_waypoint(wid); // el punto a la vista
     th::key(LV_KEY_ESC);                 // sin elegir: queda su nombre en el mapa
     th::tick(30);
-    CHECK(th::visible_text("GEO2"));
+    CHECK(th::visible_text("EQ2"));
     CHECK(th::visible_text(wname));
     // ojo de "Mis puntos": la capa se oculta (y su nombre con ella)
     lv_obj_send_event(layers, LV_EVENT_CLICKED, nullptr);

@@ -19,7 +19,7 @@ struct Status {
     int8_t battery = -1;      // % propio (-1 = desconocido, 101 = alimentado)
     uint8_t sats = 0;
     bool gps_fix = false;
-    std::string short_name;   // "GEO1"
+    std::string short_name;   // "EQ1"
     uint32_t epoch = 0;       // hora UTC (segundos desde 1970)
     // para Ajustes · Nodo y hora
     std::string node_id;      // "!7f3a9c01"
@@ -69,7 +69,7 @@ struct Waypoint {
     uint32_t id = 0;
     std::string name;    // por defecto "P4"
     std::string note;
-    std::string from;    // vacío = mío; si no, quién lo compartió ("GEO2")
+    std::string from;    // vacío = mío; si no, quién lo compartió ("EQ2")
     std::string time;    // hora local en que se marcó, "14:05"
     uint32_t epoch = 0;  // UTC
     double lat = 0, lon = 0;
@@ -93,8 +93,8 @@ struct Track {
 
 // Destinatario al compartir (un canal o un nodo)
 struct Recipient {
-    std::string id;         // id del chat ("terreno", "geo2") o "node:<num>"
-    std::string name;       // "Terreno", "GEO2"
+    std::string id;         // id del chat ("terreno", "eq2") o "node:<num>"
+    std::string name;       // "Terreno", "EQ2"
     bool channel = false;
     uint32_t node_num = 0;  // para envíos directos
     uint32_t color = 0;

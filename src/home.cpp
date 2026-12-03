@@ -1,7 +1,7 @@
 // Pantalla de inicio "Mosaico": cabecera con hora y barra de luz del día, y fichas de color
 // que a la vez son los accesos (1 Mensajes, 2 Equipo, 3 Mapa, 4 Ajustes) más el SOS.
 //
-//   0 ┌  14:32       5 h 54 de luz (o de noche)  GEO1 ┐
+//   0 ┌  14:32       5 h 54 de luz (o de noche)  EQ1 ┐
 //     │ vie 20 nov  ▬▬▬▬▬▬▬▬▬|▬▬▬▬▬▬   ▭ 82% GPS 9 │
 //     │             06:27          20:26             │
 //  42 ├ 1 Mensajes ─────────────┬ 2 Equipo ─────────┤

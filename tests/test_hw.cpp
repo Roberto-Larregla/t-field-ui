@@ -210,9 +210,9 @@ static void heavy_day()
     m.time = "12:00";
     for (int c = 0; c < 40; c++) // 40 chats llenos
         for (int k = 0; k < 70; k++) {
-            m.from = c < 4 ? "GEO2" : "N" + std::to_string(c);
+            m.from = c < 4 ? "EQ2" : "N" + std::to_string(c);
             m.text = "Mensaje de prueba con un largo parecido a uno real en terreno, n\xC3\xBAmero " + std::to_string(k);
-            app->add_message(c == 0 ? std::string("geo2") : "node:" + std::to_string(1000 + c), m);
+            app->add_message(c == 0 ? std::string("eq2") : "node:" + std::to_string(1000 + c), m);
         }
     std::vector<Waypoint> wps; // 300 puntos de una campaña
     for (uint32_t i = 1; i <= 300; i++) {
@@ -351,10 +351,10 @@ APP_TEST(hw_tiempos)
     timing("mensaje nuevo en el chat abierto", best_us([&] {
                app->open_direct_chat(2);
                Message m;
-               m.from = "GEO2";
+               m.from = "EQ2";
                m.time = "14:50";
                m.text = "Recibido";
-               app->add_message("geo2", m);
+               app->add_message("eq2", m);
            }), 150);
     timing("entrar a Mensajes (15 burbujas a la vista)", best_us([&] {
                app->show(ScreenId::Home);
@@ -533,15 +533,15 @@ APP_TEST(hw_rutas_en_la_sd)
 APP_TEST(hw_mensajes_incrementales)
 {
     Message m;
-    m.from = "GEO2";
+    m.from = "EQ2";
     m.time = "14:00";
     for (int k = 0; k < 40; k++) {
         m.text = "Mensaje " + std::to_string(k);
-        app->add_message("geo2", m);
+        app->add_message("eq2", m);
     }
     app->open_direct_chat(2);
     th::tick(100);
-    size_t stored = app->messages("geo2").size();
+    size_t stored = app->messages("eq2").size();
     char want[48];
     snprintf(want, sizeof(want), "Mensajes anteriores (%u)", (unsigned)(stored - CHAT_SHOW_MESSAGES));
     CHECK(th::visible_text(want));
@@ -550,7 +550,7 @@ APP_TEST(hw_mensajes_incrementales)
     int objs = th::count_objects();
     lv_obj_t *first = lv_obj_get_child(conv, 1);
     m.text = "Llegando al portezuelo";
-    app->add_message("geo2", m);
+    app->add_message("eq2", m);
     th::tick(50);
     CHECK_EQ((int)lv_obj_get_child_count(conv), 16);    // una entra, la más vieja sale
     CHECK(lv_obj_get_child(conv, 1) != first);           // ...la de arriba

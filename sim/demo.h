@@ -17,7 +17,7 @@ std::vector<tfield::Waypoint> waypoints();
 tfield::Track track();
 uint32_t now_epoch(int hour, int minute);
 std::vector<tfield::SavedTrack> saved_tracks();
-tfield::Waypoint shared_from_geo2();
+tfield::Waypoint shared_from_eq2();
 std::vector<tfield::TeamNode> team(uint32_t elapsed_s);
 tfield::Status status(int hour, int minute);
 std::vector<tfield::Chat> chats();

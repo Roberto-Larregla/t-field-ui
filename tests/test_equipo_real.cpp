@@ -106,7 +106,7 @@ APP_TEST(sin_boton_esc)
 // vuelve al inicio (antes no había cómo salir sin el botón Esc)
 APP_TEST(mensajes_borrar_con_cuadro_vacio_vuelve)
 {
-    app->open_chat("geo2");
+    app->open_chat("eq2");
     app->show(ScreenId::Messages);
     th::tick(20);
     th::kb_text("ok");
@@ -161,7 +161,7 @@ APP_TEST(bateria_llena_dice_100)
     th::tick(20);
     CHECK(!th::visible_text("USB"));
     CHECK(find_label(lv_screen_active(), "100%") != nullptr);
-    app->open_chat("geo2");
+    app->open_chat("eq2");
     app->show(ScreenId::Messages);
     th::tick(20);
     CHECK(!th::visible_text("USB"));
@@ -178,7 +178,7 @@ APP_TEST(sin_hora_muestra_guiones)
     th::tick(20);
     CHECK(find_label(lv_screen_active(), "--:--") != nullptr);
     CHECK(find_label(lv_screen_active(), "00:00") == nullptr);
-    app->open_chat("geo2");
+    app->open_chat("eq2");
     app->show(ScreenId::Messages);
     th::tick(20);
     CHECK(find_label(lv_screen_active(), "--:--") != nullptr);

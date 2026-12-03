@@ -54,7 +54,7 @@ static bool has_text(lv_obj_t *o, const char *txt, bool exact)
     return false;
 }
 
-// exact: el rótulo dice eso y nada más ("GEO2", no "GEO2, VEH1, BASE")
+// exact: el rótulo dice eso y nada más ("EQ2", no "EQ2, VEH1, BASE")
 static lv_obj_t *by_text(lv_group_t *g, const char *txt, bool exact = false)
 {
     for (uint32_t i = 0; i < lv_group_get_obj_count(g); i++) {
@@ -89,15 +89,15 @@ int main(int argc, char **argv)
 
     render(out + "/inicio.raw");
 
-    // Inicio con el chat GEO2 elegido y una respuesta enviada
+    // Inicio con el chat EQ2 elegido y una respuesta enviada
     lv_obj_t *chat_list = nullptr;
     (void)chat_list;
-    // primer chat = GEO2: se elige simulando el clic sobre su fila
+    // primer chat = EQ2: se elige simulando el clic sobre su fila
     lv_obj_t *row = lv_group_get_obj_by_index(app.home.group, 0);
     click(row);
     render(out + "/inicio_chat.raw");
 
-    app.open_chat("geo2");
+    app.open_chat("eq2");
     app.show(tfield::ScreenId::Messages);
     render(out + "/mensajes.raw");
     click(by_text(app.messages_screen.group, tfield::tr("Borrar"), true)); // la primera pulsación pregunta
@@ -108,7 +108,7 @@ int main(int argc, char **argv)
     render(out + "/respuestas.raw");
 
     app.show(tfield::ScreenId::Home);
-    app.receive_waypoint(demo::shared_from_geo2(), "geo2");
+    app.receive_waypoint(demo::shared_from_eq2(), "eq2");
     render(out + "/inicio_compartido.raw");
     app.show(tfield::ScreenId::Map);
     render(out + "/mapa.raw");
@@ -148,10 +148,10 @@ int main(int argc, char **argv)
     // compartir: Marcar punto -> Compartir -> selector
     click(by_text(app.map_screen.group, "Marcar"));
     click(by_text(app.map_screen.active_group(), "Compartir"));
-    click(by_text(app.map_screen.active_group(), "GEO2", true)); // marcar GEO2
+    click(by_text(app.map_screen.active_group(), "EQ2", true)); // marcar EQ2
     render(out + "/compartir.raw");
     app.handle_key(LV_KEY_ESC);
-    app.open_chat("geo2");
+    app.open_chat("eq2");
     app.show(tfield::ScreenId::Messages);
     render(out + "/mensaje_punto.raw");
     app.show_waypoint(app.waypoints()[4].id);
@@ -167,7 +167,7 @@ int main(int argc, char **argv)
         render(out + "/equipo_red_abajo.raw");
     }
     app.show_node(2);
-    app.traceroute_result(2, "GEO1 \xE2\x80\xBA GEO2, directo \xC2\xB7 SNR 6,5 dB");
+    app.traceroute_result(2, "EQ1 \xE2\x80\xBA EQ2, directo \xC2\xB7 SNR 6,5 dB");
     render(out + "/equipo_ficha.raw");
     app.show_node_on_map(2);
     render(out + "/mapa_rastro.raw");
@@ -274,15 +274,15 @@ int main(int argc, char **argv)
         app.accept_waypoint(1);
         render(out + "/mensajes_punto_guardado.raw");
     }
-    // Invitación recibida de GEO2 a otro canal (lado de quien recibe)
+    // Invitación recibida de EQ2 a otro canal (lado de quien recibe)
     {
         tfield::ChannelKey k{};
         k[0] = 7;
         app.receive_channel_invite(2, "Cumbre", k);
         app.show(tfield::ScreenId::Home);
         app.show(tfield::ScreenId::Messages);
-        app.open_chat("geo2");
-        app.messages_screen.show_chat("geo2");
+        app.open_chat("eq2");
+        app.messages_screen.show_chat("eq2");
         render(out + "/invitacion.raw");
         app.accept_invite(1);
         render(out + "/invitacion_aceptada.raw");

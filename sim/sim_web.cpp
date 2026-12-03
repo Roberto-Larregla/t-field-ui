@@ -179,9 +179,9 @@ void sim_tick(uint32_t ms)
         m.text = text;
         app.add_message(chat, m);
     };
-    if (step == 0 && elapsed_ms > 25000) { // GEO2 (equipo) comparte un punto: se guarda solo
+    if (step == 0 && elapsed_ms > 25000) { // EQ2 (equipo) comparte un punto: se guarda solo
         step++;
-        app.receive_waypoint(demo::shared_from_geo2(), "geo2");
+        app.receive_waypoint(demo::shared_from_eq2(), "eq2");
     } else if (step == 1 && elapsed_ms > 40000) { // MNT4 (fuera del equipo) comparte uno: se pregunta
         step++;
         Waypoint w;
@@ -195,9 +195,9 @@ void sim_tick(uint32_t ms)
     } else if (step == 2 && elapsed_ms > 55000) { // canal público, fuera del equipo: sin sonido
         step++;
         incoming("longfast", "Q7XA", 0x6E7B85, "\xC2\xBF" "Alguien cerca del embalse?");
-    } else if (step == 3 && elapsed_ms > 70000) { // GEO2 escribe: suena
+    } else if (step == 3 && elapsed_ms > 70000) { // EQ2 escribe: suena
         step++;
-        incoming("geo2", "GEO2", col::PURPLE, "Bajamos por la quebrada, nos vemos en P3");
+        incoming("eq2", "EQ2", col::PURPLE, "Bajamos por la quebrada, nos vemos en P3");
     }
     lv_tick_inc(ms);
     lv_timer_handler();
@@ -253,8 +253,8 @@ int main()
             [](lv_timer_t *t) {
                 auto *r = static_cast<Reply *>(lv_timer_get_user_data(t));
                 if (r->route)
-                    app.traceroute_result(r->num, r->num == 2 ? "GEO1 \xE2\x80\xBA GEO2, directo \xC2\xB7 SNR 6,5 dB"
-                                                              : "GEO1 \xE2\x80\xBA RPT1 \xE2\x80\xBA destino \xC2\xB7 2 saltos");
+                    app.traceroute_result(r->num, r->num == 2 ? "EQ1 \xE2\x80\xBA EQ2, directo \xC2\xB7 SNR 6,5 dB"
+                                                              : "EQ1 \xE2\x80\xBA RPT1 \xE2\x80\xBA destino \xC2\xB7 2 saltos");
                 else
                     app.position_received(r->num);
                 delete r;

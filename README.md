@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/img/banner-en.jpg" alt="T-Field UI for Meshtastic: field communication, mapping and navigation" width="100%">
+  <img src="docs/img/banner-en.jpg" alt="T-Field UI for Meshtastic: field communication, map and navigation" width="100%">
 </p>
 
 # T-Field UI

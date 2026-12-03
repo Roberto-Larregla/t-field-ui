@@ -20,7 +20,7 @@ using namespace ui;
 // Mensajes "con pestañas" (como el inicio Mosaico):
 //
 //   0 ┌ Esc 1 ✉ Mensajes                82% · 14:32 ┐  franja de Mensajes
-//  22 ├ (GEO2) (Terreno 1) (BASE) (LongFast) …     ┤  un chat por pestaña (se desliza)
+//  22 ├ (EQ2) (Terreno 1) (BASE) (LongFast) …     ┤  un chat por pestaña (se desliza)
 //  48 ├ directo · a 640 m NE · ahora      [Borrar] ┤
 //  66 │ conversación a todo el ancho               │
 // 185 ├ [✎] [OK, recibido] [Voy en camino] [En…  ┤  respuestas rápidas (se deslizan)

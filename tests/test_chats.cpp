@@ -32,7 +32,7 @@ static lv_obj_t *find_text(lv_group_t *g, const char *txt)
 APP_TEST(borrar_un_chat)
 {
     // directo: se borran los mensajes y la pestaña queda, con doble confirmación
-    app->open_direct_chat(2); // GEO2
+    app->open_direct_chat(2); // EQ2
     std::string id = app->messages_screen.current;
     CHECK(!app->messages(id).empty());
     lv_obj_t *del = find_text(app->messages_screen.group, "Borrar");
@@ -62,7 +62,7 @@ APP_TEST(borrar_un_chat)
         app->set_chats(radio);
         bool back = false;
         for (auto &c : app->chats())
-            back |= !c.is_channel && app->chat_num(c) == 2 && c.name == "GEO2";
+            back |= !c.is_channel && app->chat_num(c) == 2 && c.name == "EQ2";
         CHECK(back);
     }
     CHECK(app->current() == ScreenId::Messages);
@@ -78,7 +78,7 @@ APP_TEST(borrar_un_chat)
     app->delete_chat(again);
     CHECK(has_chat(again));
     Message m;
-    m.from = "GEO2";
+    m.from = "EQ2";
     m.time = "15:00";
     m.text = "Ya voy";
     app->add_message("node:2", m);
@@ -226,24 +226,24 @@ APP_TEST(estado_del_mensaje_enviado)
 {
     uint32_t id = 0;
     app->on_send_text = [&](const std::string &, const std::string &) { id = app->last_sent_id(); };
-    app->open_chat("geo2");
-    app->send("geo2", "Voy bajando");
+    app->open_chat("eq2");
+    app->send("eq2", "Voy bajando");
     CHECK(id != 0);
-    CHECK(app->messages("geo2").back().status == "Enviado");
+    CHECK(app->messages("eq2").back().status == "Enviado");
     app->set_message_status(id, "Entregado");
-    CHECK(app->messages("geo2").back().status == "Entregado");
+    CHECK(app->messages("eq2").back().status == "Entregado");
     app->show(ScreenId::Messages);
     th::tick(30);
     CHECK(th::visible_text("Entregado"));
     app->set_message_status(id + 99, "No enviado"); // otro id: no toca nada
-    CHECK(app->messages("geo2").back().status == "Entregado");
+    CHECK(app->messages("eq2").back().status == "Entregado");
 }
 
 APP_TEST(puntos_se_recuperan_de_la_sd)
 {
     Waypoint w = app->draft_point();
     w.name = "Toma <A&B>";
-    w.note = "Muestra 3";
+    w.note = "Nota 3";
     app->add_waypoint(w);
     size_t n = app->waypoints().size();
     CHECK(n >= 1);
@@ -254,13 +254,13 @@ APP_TEST(puntos_se_recuperan_de_la_sd)
     CHECK_EQ(app->waypoints().size(), n);
     bool found = false;
     for (auto &x : app->waypoints())
-        found |= x.name == "Toma <A&B>" && x.note == "Muestra 3";
+        found |= x.name == "Toma <A&B>" && x.note == "Nota 3";
     CHECK(found);
 }
 
 APP_TEST(mensajes_pestanas_y_respuestas)
 {
-    app->open_chat("geo2");
+    app->open_chat("eq2");
     app->show(ScreenId::Messages);
     th::tick(30);
     lv_group_t *g = app->messages_screen.group;
@@ -269,17 +269,17 @@ APP_TEST(mensajes_pestanas_y_respuestas)
     CHECK(chip != nullptr);
     if (!chip)
         return;
-    size_t n = app->messages("geo2").size();
+    size_t n = app->messages("eq2").size();
     lv_obj_send_event(chip, LV_EVENT_CLICKED, nullptr);
     th::tick(30);
-    CHECK_EQ(app->messages("geo2").size(), n + 1);
-    CHECK_EQ(app->messages("geo2").back().text, std::string("OK, recibido"));
+    CHECK_EQ(app->messages("eq2").size(), n + 1);
+    CHECK_EQ(app->messages("eq2").back().text, std::string("OK, recibido"));
     // mantenerla abre el editor en esa respuesta, y el clic al soltar no envía
     lv_obj_send_event(chip, LV_EVENT_LONG_PRESSED, nullptr);
     lv_obj_send_event(chip, LV_EVENT_CLICKED, nullptr);
     th::tick(30);
     CHECK(app->current() == ScreenId::QuickReplies);
-    CHECK_EQ(app->messages("geo2").size(), n + 1);
+    CHECK_EQ(app->messages("eq2").size(), n + 1);
     lv_obj_t *ta = th::focused();
     CHECK(ta && lv_obj_check_type(ta, &lv_textarea_class) &&
           std::string(lv_textarea_get_text(ta)) == "OK, recibido");
@@ -299,7 +299,7 @@ APP_TEST(mensajes_pestanas_y_respuestas)
     CHECK(app->current() == ScreenId::QuickReplies);
     th::key(LV_KEY_ESC);
     // ← → sobre las pestañas cambian de chat
-    lv_obj_t *tab = find_text(g, "GEO2");
+    lv_obj_t *tab = find_text(g, "EQ2");
     CHECK(tab != nullptr);
     if (!tab)
         return;
