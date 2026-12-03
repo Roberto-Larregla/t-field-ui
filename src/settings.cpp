@@ -177,7 +177,7 @@ std::string settings_to_text(const Settings &s)
     put("gps", s.gps);
     put("pos_every_s", s.pos_every_s);
     put("pos_smart", s.pos_smart);
-    put("pos_smart_s", s.pos_smart_s);
+    put("pos_smart_m", s.pos_smart_m);
     put("track_every_s", s.track_every_s);
     for (int i = 0; i < MODE_COUNT; i++) { // modeN=brillo,pantalla,teclado,tema,posición,antes,ruta
         const ModeValues &m = s.modes[i];
@@ -291,7 +291,7 @@ Settings settings_from_text(const std::string &text)
         else if (k == "gps") flag(s.gps);
         else if (k == "pos_every_s") u16(s.pos_every_s, 30, 43200);
         else if (k == "pos_smart") flag(s.pos_smart);
-        else if (k == "pos_smart_s") u16(s.pos_smart_s, 5, 3600);
+        else if (k == "pos_smart_m") u16(s.pos_smart_m, 10, 2000);
         else if (k == "track_every_s") u8(s.track_every_s, 1, 255);
         else if (k.size() == 5 && k.compare(0, 4, "mode") == 0 && k[4] >= '0' && k[4] < '0' + MODE_COUNT) {
             long b, o, kb, th, p, sm, t;

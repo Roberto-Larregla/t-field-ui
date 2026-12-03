@@ -73,7 +73,7 @@ struct Settings {
     bool gps = true;
     uint16_t pos_every_s = 900; // envío de posición a la red
     bool pos_smart = true;      // enviar antes si me muevo
-    uint16_t pos_smart_s = 30;  // al moverme, como mucho cada (Meshtastic: 30 s si no se fija)
+    uint16_t pos_smart_m = 100; // al moverme, enviar cada tantos metros (Meshtastic: 100 m si no se fija)
     uint8_t track_every_s = 10; // punto de ruta al grabar
     // Modos (Ajustes): sus valores, cambiables
     std::array<ModeValues, MODE_COUNT> modes = DEFAULT_MODES;

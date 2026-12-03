@@ -826,10 +826,14 @@ void SettingsScreen::sec_gps()
         return true;
     };
     m.enabled = gps_on;
-    // posición inteligente de Meshtastic: al moverse (unos 100 m), como mucho una vez cada tanto
+    // posición inteligente de Meshtastic: se envía al avanzar esta distancia
     Row &mi = add(CHOICE, tr("Al moverme, enviar cada"), "");
-    mi.text = [this] { return secs_text(ST.pos_smart_s); };
-    mi.step = [this](int d, bool w) { EDIT(s.pos_smart_s = pick<uint16_t>({15, 30, 60, 120, 300}, s.pos_smart_s, d, w)); };
+    mi.text = [this] {
+        char b[16];
+        std::snprintf(b, sizeof(b), "%u m", (unsigned)ST.pos_smart_m);
+        return std::string(b);
+    };
+    mi.step = [this](int d, bool w) { EDIT(s.pos_smart_m = pick<uint16_t>({50, 100, 150}, s.pos_smart_m, d, w)); };
     mi.enabled = [this] { return ST.gps && ST.pos_smart; };
     Row &t = add(CHOICE, tr("Grabar la ruta cada"), "");
     t.text = [this] { return secs_text(ST.track_every_s); };
