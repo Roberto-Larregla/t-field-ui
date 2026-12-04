@@ -76,7 +76,7 @@ T-Field UI is built against that commit.
 Open `platformio.ini` (in the `firmware` folder) and find the `[device-ui_base]` section. Replace the line that starts with `https://github.com/meshtastic/device-ui/archive/` with:
 
 ```ini
-	https://github.com/Roberto-Larregla/device-ui/archive/45976cc723020021f640e2827213ab989d9dff9e.zip
+	https://github.com/Roberto-Larregla/device-ui/archive/51ab522e64587d8136caf6e38f41ae6a7e075cbc.zip
 ```
 
 Keep the tab at the start of the line. Nothing else in the firmware changes: the radio, the mesh, GPS and encryption are still Meshtastic's.
