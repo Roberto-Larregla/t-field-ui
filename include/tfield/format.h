@@ -19,6 +19,10 @@ std::string format_hops(int hops);
 // "ahora", "5 min", "2 h", "3 d"
 std::string format_ago(uint32_t seconds);
 std::string ago_text(uint32_t seconds); // "hace 5 min" / "5 min ago"; "ahora" / "now"
+// Separador de días de un chat: "Hoy", "Ayer", "Martes" (los 6 días anteriores), "3 nov" y, de
+// otro año, "28 dic 2025". epoch y now en UTC; utc_off_s: hora local − UTC.
+std::string chat_day(uint32_t epoch, uint32_t now, int32_t utc_off_s);
+int64_t local_day(uint32_t epoch, int32_t utc_off_s); // días desde 1970 en hora local
 // "6 h 09" ; "45 min"
 std::string format_daylight(int32_t minutes);
 // recorta a n caracteres UTF-8 (no bytes)

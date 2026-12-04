@@ -522,7 +522,7 @@ void TeamScreen::rebuild_list()
         set_text(r.pct, pb);
         set_color(r.pct, battery_ink(pct, col::INK));
         ui::align(r.pct, LV_ALIGN_TOP_RIGHT, -5, 60);
-        signal_set(r.bars, n.stale ? 0 : n.signal, col::INK, n.stale ? 0xE3D3B5 : col::LINE);
+        signal_set(r.bars, n.stale ? 0 : n.signal, n.stale ? 0xE3D3B5 : col::LINE);
         set_text(r.hops, format_hops(n.hops));
     }
     // aviso al final cuando la lista se acorta

@@ -1,12 +1,39 @@
 // Borrar chats: uno desde la conversación, todos desde Ajustes, y los antiguos solos
 #include "demo.h"
+#include "tfield/gpx.h"
 #include "harness.h"
 
 #include <algorithm>
+#include <cstring>
+
+LV_IMAGE_DECLARE(tfield_picto_check);
+LV_IMAGE_DECLARE(tfield_picto_checks);
 
 using namespace tfield;
 using th::app;
 using th::rec;
+
+// ¿Hay a la vista una imagen con este dibujo? (las marcas de entrega)
+static int count_images(lv_obj_t *o, const void *src)
+{
+    if (lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN))
+        return 0;
+    int n = lv_obj_check_type(o, &lv_image_class) && lv_image_get_src(o) == src;
+    for (uint32_t i = 0; i < lv_obj_get_child_count(o); i++)
+        n += count_images(lv_obj_get_child(o, (int32_t)i), src);
+    return n;
+}
+
+// Etiquetas a la vista con este texto (sin contar las escondidas ni las de un padre escondido)
+static int count_labels(lv_obj_t *o, const char *txt)
+{
+    if (lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN))
+        return 0;
+    int n = lv_obj_check_type(o, &lv_label_class) && std::strcmp(lv_label_get_text(o), txt) == 0;
+    for (uint32_t i = 0; i < lv_obj_get_child_count(o); i++)
+        n += count_labels(lv_obj_get_child(o, (int32_t)i), txt);
+    return n;
+}
 
 static bool has_chat(const std::string &id)
 {
@@ -230,13 +257,100 @@ APP_TEST(estado_del_mensaje_enviado)
     app->send("eq2", "Voy bajando");
     CHECK(id != 0);
     CHECK(app->messages("eq2").back().status == "Enviado");
+    app->show(ScreenId::Messages);
+    th::tick(30);
+    int delivered = count_images(lv_screen_active(), &tfield_picto_checks); // otros, ya entregados
     app->set_message_status(id, "Entregado");
     CHECK(app->messages("eq2").back().status == "Entregado");
     app->show(ScreenId::Messages);
     th::tick(30);
-    CHECK(th::visible_text("Entregado"));
+    // entregado: dos marcas junto a la hora, sin palabras
+    CHECK(!th::visible_text("Entregado"));
+    CHECK_EQ(count_images(lv_screen_active(), &tfield_picto_checks), delivered + 1);
     app->set_message_status(id + 99, "No enviado"); // otro id: no toca nada
     CHECK(app->messages("eq2").back().status == "Entregado");
+    // sin respuesta en un directo: en palabras
+    app->set_message_status(id, "Sin confirmar");
+    th::tick(30);
+    CHECK(th::visible_text("Sin confirmar"));
+    CHECK_EQ(count_images(lv_screen_active(), &tfield_picto_checks), delivered);
+}
+
+// Separadores de día, mensajes seguidos y marcas: en un canal, solo ✓
+APP_TEST(chat_dias_seguidos_y_marcas)
+{
+    Status s = app->status();
+    s.epoch = epoch_from_utc(2026, 11, 20, 17, 32, 0); // vie 20 nov 2026, 14:32 en Chile (UTC−3)
+    s.hour = 14;
+    s.minute = 32;
+    app->set_status(s);
+    app->drop_messages("eq2");
+    auto msg = [&](bool mine, uint32_t epoch, const char *text, const char *status) {
+        Message m;
+        m.mine = mine;
+        m.from = mine ? "" : "EQ2";
+        m.time = "12:00";
+        m.text = text;
+        m.status = status;
+        m.epoch = epoch;
+        app->add_message("eq2", m);
+    };
+    const uint32_t T = s.epoch, D = 86400;
+    msg(false, T - 327 * D, "Feliz a\xC3\xB1o", "");
+    msg(true, T - 17 * D, "La llave", "Entregado");
+    msg(true, T - 3 * D, "El repetidor", "Enviado");
+    msg(false, T - D, "Salimos a las 8", "");
+    msg(false, T - 120, "Llegamos", "");
+    msg(false, T - 60, "Todo bien", ""); // seguido: el nombre una vez
+    app->open_chat("eq2");
+    app->messages_screen.show_chat("eq2");
+    app->show(ScreenId::Messages);
+    th::tick(30);
+    lv_obj_t *conv = app->messages_screen.conversation();
+    std::vector<std::string> seps;
+    for (uint32_t i = 0; i < lv_obj_get_child_count(conv); i++) {
+        lv_obj_t *o = lv_obj_get_child(conv, (int32_t)i);
+        if (lv_obj_has_flag(o, LV_OBJ_FLAG_USER_1)) // separador: línea y la fecha en su píldora
+            seps.push_back(lv_label_get_text(lv_obj_get_child(lv_obj_get_child(o, 1), 0)));
+    }
+    CHECK_EQ(seps.size(), (size_t)5);
+    if (seps.size() == 5) {
+        CHECK_EQ(seps[0], std::string("28 dic 2025"));
+        CHECK_EQ(seps[1], std::string("3 nov"));
+        CHECK_EQ(seps[2], std::string("Martes"));
+        CHECK_EQ(seps[3], std::string("Ayer"));
+        CHECK_EQ(seps[4], std::string("Hoy"));
+    }
+    CHECK_EQ(count_labels(conv, "EQ2"), 3); // "Feliz año", "Salimos" y "Llegamos"; "Todo bien" sin él
+    CHECK_EQ(count_images(lv_screen_active(), &tfield_picto_checks), 1);
+    CHECK_EQ(count_images(lv_screen_active(), &tfield_picto_check), 1);
+    // canal: un "Sin confirmar" (ningún nodo lo repitió) es una marca; "No enviado", en palabras
+    app->drop_messages("terreno");
+    Message m;
+    m.mine = true;
+    m.time = "14:30";
+    m.epoch = T - 60;
+    m.text = "Almuerzo";
+    m.status = "Sin confirmar";
+    app->add_message("terreno", m);
+    m.text = "Cruce";
+    m.status = "No enviado";
+    app->add_message("terreno", m);
+    app->open_chat("terreno");
+    app->messages_screen.show_chat("terreno");
+    th::tick(30);
+    CHECK(!th::visible_text("Sin confirmar"));
+    CHECK(th::visible_text("No enviado"));
+    CHECK_EQ(count_images(lv_screen_active(), &tfield_picto_check), 1);
+    CHECK_EQ(count_images(lv_screen_active(), &tfield_picto_checks), 0);
+    // pasa la medianoche: "Hoy" se vuelve "Ayer"
+    s.epoch = T + 10 * 3600;
+    s.hour = 0;
+    s.minute = 32;
+    app->set_status(s);
+    th::tick(30);
+    CHECK(th::visible_text("Ayer"));
+    CHECK(!th::visible_text("Hoy"));
 }
 
 APP_TEST(puntos_se_recuperan_de_la_sd)

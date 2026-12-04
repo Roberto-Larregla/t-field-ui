@@ -38,6 +38,7 @@ uint32_t dark_of(uint32_t h)
     case col::AMBER_BG: return 0x392C11;
     case col::RED: return 0xFF6A5C;
     case col::GPS: return 0x86C489;
+    case col::GOOD: return 0x7CCB7F;
     case 0xF4F2EC: return 0x161B1F; // mapa sin mapa base
     case 0xD8D3C4: return 0x2F3A41; // su cuadrícula
     }

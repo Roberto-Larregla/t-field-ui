@@ -599,6 +599,58 @@ APP_TEST(hora_local)
     CHECK(th::visible_text("--:--"));
 }
 
+// GPS buscando: en el inicio (la cúpula sin luz y "buscando") y su estado en Ajustes
+APP_TEST(gps_buscando_y_su_estado)
+{
+    Status s = app->status();
+    s.gps_fix = false;
+    s.daylight_min = -1;
+    app->set_status(s);
+    app->show(ScreenId::Home);
+    th::tick(30);
+    CHECK(th::visible_text("buscando"));
+    CHECK(!th::visible_text("Sin posici"));
+    CHECK(!th::visible_text("GPS --"));
+    // Ajustes › GPS y posición: lo último que se supo, en ámbar
+    app->show_settings_section(SettingsScreen::S_GPS);
+    th::tick(30);
+    CHECK(th::visible_text("buscando\xE2\x80\xA6"));
+    CHECK(th::visible_text("sin fijar"));
+    CHECK(th::visible_text("\xC3\xBAltima posici\xC3\xB3n UTM"));
+    // con posición: satélites, 3D, precisión y HDOP/PDOP
+    s.gps_fix = true;
+    app->set_status(s);
+    Position p = app->position();
+    p.sats = 11;
+    p.fix_type = 3;
+    p.hdop = 110;
+    p.pdop = 180;
+    app->set_position(p);
+    th::tick(1100); // se pone al día cada segundo
+    CHECK(th::visible_text("11"));
+    CHECK(th::visible_text("sat\xC3\xA9lites en uso"));
+    CHECK(th::visible_text("3D"));
+    CHECK(th::visible_text("\xC2\xB1" "3 m \xC2\xB7 buena"));
+    CHECK(th::visible_text("HDOP 1,1 \xC2\xB7 PDOP 1,8"));
+    p.hdop = 640; // a la sombra de un cerro
+    app->set_position(p);
+    th::tick(1100);
+    CHECK(th::visible_text("\xC2\xB1" "19 m \xC2\xB7 mala"));
+    // GPS apagado en Ajustes: ni busca en el inicio ni hay estado
+    Settings st = app->settings();
+    st.gps = false;
+    app->update_settings(st);
+    th::tick(1100);
+    CHECK(th::visible_text("GPS apagado"));
+    app->show(ScreenId::Home);
+    th::tick(30);
+    s.gps_fix = false;
+    app->set_status(s);
+    th::tick(30);
+    CHECK(th::visible_text("GPS --"));
+    CHECK(!th::visible_text("buscando"));
+}
+
 // ------------------------------------------------------------------ ajustes
 APP_TEST(ajustes_todas_las_filas)
 {

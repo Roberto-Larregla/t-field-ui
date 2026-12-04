@@ -531,6 +531,23 @@ APP_TEST(hw_rutas_en_la_sd)
     rec.sd_ok = true;
 }
 
+// --------------------------------------------- GPS buscando: la animación redibuja poco
+APP_TEST(hw_gps_buscando)
+{
+    Status s = demo::status(14, 32);
+    s.gps_fix = false;
+    s.daylight_min = -1; // recién encendida: nunca tuvo posición
+    app->set_status(s);
+    app->show(ScreenId::Home);
+    th::tick(300);
+    // cada 1/4 s: el satélite avanza por el arco y, cada 1/2 s, cambia el punto encendido
+    report("inicio: GPS buscando, 1 s de animación", th::pixels_for([] { th::tick(1000); }), 3);
+    s.gps_fix = true;
+    app->set_status(s);
+    th::tick(300);
+    report("inicio: con posición, la animación se detiene", th::pixels_for([] { th::tick(1000); }), 0);
+}
+
 // --------------------------------------------- mensajes: solo lo nuevo
 APP_TEST(hw_mensajes_incrementales)
 {
@@ -548,21 +565,21 @@ APP_TEST(hw_mensajes_incrementales)
     snprintf(want, sizeof(want), "Mensajes anteriores (%u)", (unsigned)(stored - CHAT_SHOW_MESSAGES));
     CHECK(th::visible_text(want));
     lv_obj_t *conv = app->messages_screen.conversation();
-    CHECK_EQ((int)lv_obj_get_child_count(conv), 16); // 15 burbujas + el botón
+    CHECK_EQ((int)lv_obj_get_child_count(conv), 17); // 15 burbujas + el botón + el separador "Hoy"
     int objs = th::count_objects();
-    lv_obj_t *first = lv_obj_get_child(conv, 1);
+    lv_obj_t *first = lv_obj_get_child(conv, 2);
     m.text = "Llegando al portezuelo";
     app->add_message("eq2", m);
     th::tick(50);
-    CHECK_EQ((int)lv_obj_get_child_count(conv), 16);    // una entra, la más vieja sale
-    CHECK(lv_obj_get_child(conv, 1) != first);           // ...la de arriba
+    CHECK_EQ((int)lv_obj_get_child_count(conv), 17);    // una entra, la más vieja sale
+    CHECK(lv_obj_get_child(conv, 2) != first);           // ...la de arriba (bajo el separador)
     CHECK(th::count_objects() - objs < 10);               // no se rehizo la conversación
     CHECK(th::visible_text("Llegando al portezuelo"));
     CHECK(lv_obj_get_scroll_bottom(conv) <= 8);           // y se ve abajo
     // leer lo anterior: de a 15
     lv_obj_send_event(lv_obj_get_child(conv, 0), LV_EVENT_CLICKED, nullptr);
     th::tick(50);
-    CHECK_EQ((int)lv_obj_get_child_count(conv), 31);
+    CHECK_EQ((int)lv_obj_get_child_count(conv), 32); // 30 burbujas, el botón y "Hoy"
     // tope total entre chats (canal público concurrido + muchos directos)
     for (int c = 0; c < 20; c++)
         for (int k = 0; k < 40; k++) {

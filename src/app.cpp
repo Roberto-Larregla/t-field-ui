@@ -199,18 +199,13 @@ void App::set_status(const Status &s)
     status_ = s;
     if (!settings_.short_name.empty()) // el nombre de Ajustes es el del nodo
         status_.short_name = settings_.short_name;
+    status_.gps_on = settings_.gps;
     if (status_.epoch) { // día y mes en el idioma de la interfaz ("vie 20" / "Fri 20")
         static const char *dias[] = {"dom", "lun", "mar", "mi\xC3\xA9", "jue", "vie", "s\xC3\xA1" "b"};
         static const char *days[] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
         static const char *meses[] = {"ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"};
         static const char *months[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
-        int32_t off = (int32_t)(status_.hour * 3600 + status_.minute * 60) - (int32_t)(status_.epoch % 86400);
-        if (off > 14 * 3600)
-            off -= 86400;
-        if (off < -12 * 3600)
-            off += 86400;
-        off = (int32_t)std::lround(off / 900.0) * 900;
-        int64_t local = (int64_t)status_.epoch + off;
+        int64_t local = (int64_t)status_.epoch + utc_offset();
         std::string iso = iso8601((uint32_t)local); // "2026-11-20T14:32:00Z"
         int wd = (int)(((local / 86400) % 7 + 11) % 7); // 1970-01-01 fue jueves
         int mon = std::atoi(iso.substr(5, 2).c_str()), mday = std::atoi(iso.substr(8, 2).c_str());
@@ -426,9 +421,13 @@ void App::add_trail_point(uint32_t num, const TrackPoint &p)
 
 const std::vector<TrackPoint> &App::trail(uint32_t num) { return trails_[num]; }
 
+uint32_t App::position_age_s() const { return lv_tick_elaps(position_tick_) / 1000; }
+
 void App::set_position(const Position &p)
 {
     position_ = p;
+    if (p.valid)
+        position_tick_ = lv_tick_get();
     map_screen.set_position(p);
 }
 
@@ -836,20 +835,25 @@ std::string App::local_hhmm(uint32_t epoch) const
     return t.substr(t.rfind(' ') + 1);
 }
 
-std::string App::local_date_time(uint32_t epoch) const
+// Diferencia de la hora local con UTC (s), a partir de la hora que muestra el reloj: el
+// adaptador la calcula con la zona horaria de Ajustes. Sin hora, 0.
+int32_t App::utc_offset() const
 {
-    static const char *months[] = {"ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"};
-    static const char *months_en[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
-    // diferencia horaria a partir de la hora local que muestra el reloj
-    int32_t local_s = status_.hour * 3600 + status_.minute * 60;
-    int32_t utc_s = (int32_t)(status_.epoch % 86400);
-    int32_t off = local_s - utc_s;
+    if (!status_.epoch)
+        return 0;
+    int32_t off = (int32_t)(status_.hour * 3600 + status_.minute * 60) - (int32_t)(status_.epoch % 86400);
     if (off > 14 * 3600)
         off -= 86400;
     if (off < -12 * 3600)
         off += 86400;
-    off = (int32_t)std::lround(off / 900.0) * 900; // husos de 15 min (los segundos no corren el huso)
-    std::string iso = iso8601((uint32_t)((int64_t)epoch + off)); // "2026-11-20T14:32:00Z"
+    return (int32_t)std::lround(off / 900.0) * 900; // husos de 15 min (los segundos no corren el huso)
+}
+
+std::string App::local_date_time(uint32_t epoch) const
+{
+    static const char *months[] = {"ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"};
+    static const char *months_en[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+    std::string iso = iso8601((uint32_t)((int64_t)epoch + utc_offset())); // "2026-11-20T14:32:00Z"
     int mon = std::atoi(iso.substr(5, 2).c_str());
     // un puntero, no "(c ? a : b)[i]": GCC 13 con UBSan compila mal ese subíndice sobre arreglos
     const char *const *mt = english() ? months_en : months;
@@ -1705,6 +1709,8 @@ void App::rebuild_ui()
                                             sos_group_};
     map_screen.release(old_groups);
     team_screen.release(old_groups);
+    home.release();
+    settings_screen.release();
     home = HomeScreen();
     messages_screen = MessagesScreen();
     quick_screen = QuickScreen();
@@ -1795,6 +1801,10 @@ void App::update_settings(const Settings &s)
 {
     Settings prev = settings_;
     settings_ = s;
+    if (s.gps != prev.gps) { // el inicio deja de buscar (o empieza)
+        status_.gps_on = s.gps;
+        home.set_status(status_);
+    }
     if (!s.short_name.empty() && s.short_name != status_.short_name) {
         status_.short_name = s.short_name;
         home.set_status(status_);

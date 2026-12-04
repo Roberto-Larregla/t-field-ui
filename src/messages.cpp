@@ -14,6 +14,8 @@ LV_IMAGE_DECLARE(tfield_picto_mail);
 LV_IMAGE_DECLARE(tfield_picto_pencil);
 LV_IMAGE_DECLARE(tfield_picto_mail32);
 LV_IMAGE_DECLARE(tfield_topo_malleco); // chat vacío: el cañón del Malleco
+LV_IMAGE_DECLARE(tfield_picto_check);  // ✓ salió de la radio
+LV_IMAGE_DECLARE(tfield_picto_checks); // ✓✓ el destinatario confirmó
 
 namespace tfield {
 
@@ -273,6 +275,9 @@ void MessagesScreen::set_status(const Status &s)
         set_text(pct_, buf);
     }
     ui::align_to(pct_, time_, LV_ALIGN_OUT_LEFT_MID, -6, 0);
+    // pasó la medianoche (o llegó la hora): "Hoy" pasa a ser "Ayer"
+    if (s.epoch && !shown_chat_.empty() && local_day(s.epoch, app_->utc_offset()) != shown_today_)
+        refresh_conversation(true);
 }
 
 void MessagesScreen::set_chats(const std::vector<Chat> &chats)
@@ -433,27 +438,55 @@ void MessagesScreen::on_chip(lv_event_t *e)
     self->app_->send(self->current, text);
 }
 
+// Los separadores de día (LV_OBJ_FLAG_USER_1) y "Mensajes anteriores" no son burbujas
 size_t MessagesScreen::bubble_count() const
 {
-    uint32_t n = lv_obj_get_child_count(conv_);
-    return more_btn_ ? n - 1 : n;
+    size_t n = 0;
+    for (uint32_t i = 0; i < lv_obj_get_child_count(conv_); i++) {
+        lv_obj_t *o = lv_obj_get_child(conv_, (int32_t)i);
+        if (o != more_btn_ && !lv_obj_has_flag(o, LV_OBJ_FLAG_USER_1))
+            n++;
+    }
+    return n;
 }
 
-// Quita las burbujas más antiguas hasta dejar "keep" (la de arriba es la más vieja)
+// Quita las burbujas más antiguas hasta dejar "keep" (la de arriba es la más vieja). Cada
+// separador de día va justo antes de la primera burbuja de su día: el que se queda sin burbujas
+// (le sigue otro separador) también sale. Si queda arriba una seguida, vuelve a mostrar su nombre.
 void MessagesScreen::trim_bubbles(size_t keep)
 {
+    auto is_sep = [](lv_obj_t *o) { return o && lv_obj_has_flag(o, LV_OBJ_FLAG_USER_1); };
     int32_t removed_h = 0;
-    while (bubble_count() > keep) {
-        lv_obj_t *old = lv_obj_get_child(conv_, more_btn_ ? 1 : 0);
+    int32_t top = more_btn_ ? 1 : 0, at = top;
+    auto drop = [&](lv_obj_t *old) {
         removed_h += lv_obj_get_height(old) + lv_obj_get_style_pad_row(conv_, LV_PART_MAIN);
         bubble_btns_.erase(std::remove_if(bubble_btns_.begin(), bubble_btns_.end(),
                                           [old](const std::pair<lv_obj_t *, lv_obj_t *> &p) { return p.first == old; }),
                            bubble_btns_.end());
         lv_obj_delete(old);
+    };
+    while (bubble_count() > keep) {
+        lv_obj_t *o = lv_obj_get_child(conv_, at);
+        if (is_sep(o))
+            at++;
+        else
+            drop(o);
     }
+    while (is_sep(lv_obj_get_child(conv_, top)) && is_sep(lv_obj_get_child(conv_, top + 1)))
+        drop(lv_obj_get_child(conv_, top));
     if (removed_h) { // lo que se estaba leyendo no salta hacia arriba
         lv_obj_update_layout(conv_);
         lv_obj_scroll_by_bounded(conv_, 0, removed_h, LV_ANIM_OFF);
+    }
+    for (uint32_t i = (uint32_t)top; i < lv_obj_get_child_count(conv_); i++) {
+        lv_obj_t *o = lv_obj_get_child(conv_, (int32_t)i);
+        if (is_sep(o))
+            continue;
+        if (lv_obj_has_flag(o, LV_OBJ_FLAG_USER_2)) { // seguida: su nombre (escondido) vuelve
+            lv_obj_remove_flag(o, LV_OBJ_FLAG_USER_2);
+            show(static_cast<lv_obj_t *>(lv_obj_get_user_data(o)), true);
+        }
+        break;
     }
 }
 
@@ -505,6 +538,12 @@ void MessagesScreen::refresh_conversation(bool force)
     lv_obj_clean(conv_);
     more_btn_ = nullptr;
     bubble_btns_.clear();
+    last_day_ = 0;
+    last_line_ = last_tail_ = nullptr;
+    last_epoch_ = 0;
+    last_mine_ = true;
+    cur_channel_ = chat && chat->is_channel;
+    shown_today_ = app_->status().epoch ? local_day(app_->status().epoch, app_->utc_offset()) : 0;
     if (!chat) {
         rebuild_focus();
         return;
@@ -541,9 +580,48 @@ void MessagesScreen::refresh_conversation(bool force)
     lv_obj_scroll_to_y(conv_, LV_COORD_MAX, LV_ANIM_OFF);
 }
 
+// Separador de día: una línea y, al medio, "Hoy", "Ayer", "Martes", "3 nov" o "28 dic 2025"
+lv_obj_t *MessagesScreen::day_separator(uint32_t epoch)
+{
+    lv_obj_t *sep = box(conv_, 0, 0, CONV_W - 10, 18, col::SURF);
+    lv_obj_set_style_bg_opa(sep, LV_OPA_TRANSP, 0);
+    lv_obj_add_flag(sep, LV_OBJ_FLAG_USER_1); // no es una burbuja (bubble_count)
+    box(sep, 0, 8, CONV_W - 10, 1, col::LINE);
+    lv_obj_t *pill = box(sep, 0, 0, 10, 16, col::SURF);
+    lv_obj_set_size(pill, LV_SIZE_CONTENT, 16);
+    lv_obj_set_style_radius(pill, 8, 0);
+    lv_obj_set_style_pad_hor(pill, 8, 0);
+    border(pill, col::LINE, 1);
+    std::string day = chat_day(epoch, app_->status().epoch, app_->utc_offset());
+    lv_obj_center(label(pill, &tfield_font_12b, col::INK2, day.c_str()));
+    lv_obj_align(pill, LV_ALIGN_CENTER, 0, 0);
+    return sep;
+}
+
 void MessagesScreen::add_bubble(const Message &m)
 {
+    // un día nuevo: su separador (sin hora no se sabe qué es "hoy")
+    uint32_t now = app_->status().epoch;
+    bool new_day = false;
+    if (m.epoch && now) {
+        int64_t day = local_day(m.epoch, app_->utc_offset());
+        if (day != last_day_) {
+            day_separator(m.epoch);
+            last_day_ = day;
+            new_day = true;
+        }
+    }
+    // alguien escribe seguido (menos de 10 min, mismo día): su nombre una vez, sin la colita de antes
+    bool grouped = !new_day && !m.mine && !last_mine_ && last_line_ && m.from == last_from_ && m.epoch && last_epoch_ &&
+                   m.epoch >= last_epoch_ && m.epoch - last_epoch_ < 600;
+    if (grouped) {
+        lv_obj_add_flag(last_tail_, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_set_style_pad_bottom(last_line_, 0, 0);
+    }
+
     lv_obj_t *line = box(conv_, 0, 0, CONV_W - 10, 10, col::SURF);
+    if (grouped) // el nombre queda escondido: si sube a ser la de arriba, vuelve (trim_bubbles)
+        lv_obj_add_flag(line, LV_OBJ_FLAG_USER_2);
     lv_obj_set_height(line, LV_SIZE_CONTENT);
     lv_obj_set_style_bg_opa(line, LV_OPA_TRANSP, 0);
 
@@ -573,6 +651,11 @@ void MessagesScreen::add_bubble(const Message &m)
         lv_obj_set_style_border_side(tail, (lv_border_side_t)(LV_BORDER_SIDE_RIGHT | LV_BORDER_SIDE_BOTTOM), 0);
     }
     lv_obj_align(tail, m.mine ? LV_ALIGN_BOTTOM_RIGHT : LV_ALIGN_BOTTOM_LEFT, m.mine ? -6 : 6, 8);
+    last_line_ = line;
+    last_tail_ = tail;
+    last_mine_ = m.mine;
+    last_from_ = m.from;
+    last_epoch_ = m.epoch;
 
     if (!m.mine) {
         lv_obj_t *meta = box(b, 0, 0, 10, 10, col::SURF);
@@ -585,6 +668,10 @@ void MessagesScreen::add_bubble(const Message &m)
         lv_obj_set_style_radius(tag, 2, 0);
         lv_obj_set_style_pad_hor(tag, 3, 0);
         label(tag, &tfield_font_12b, col::SURF, m.from.c_str());
+        if (grouped) { // seguidos: solo la hora
+            show(tag, false);
+            lv_obj_set_user_data(line, tag);
+        }
         label(meta, &tfield_font_12, col::INK2, m.time.c_str());
     }
 
@@ -638,9 +725,33 @@ void MessagesScreen::add_bubble(const Message &m)
     }
 
     if (m.mine) {
-        // estado: vocabulario cerrado (Enviado, Entregado…), se traduce al dibujar
-        std::string st = m.status.empty() ? m.time : std::string(tr(m.status.c_str())) + " " + m.time;
-        label(b, &tfield_font_12, col::SURF, st.c_str());
+        // estado: vocabulario cerrado (Enviado, Entregado…). Junto a la hora, ✓ si salió de la
+        // radio y ✓✓ si el destinatario confirmó (solo en directos: en un canal nadie confirma, y
+        // "Sin confirmar" solo dice que ningún nodo lo repitió). Una falla va en palabras, con "!".
+        const std::string &st = m.status;
+        bool fail = st == "No enviado" || (!cur_channel_ && st == "Sin confirmar");
+        bool sent = st == "Enviado" || st == "Entregado" || (cur_channel_ && st == "Sin confirmar");
+        if (fail || sent) {
+            lv_obj_t *row = box(b, 0, 0, 10, 14, col::BLUE);
+            lv_obj_set_size(row, LV_SIZE_CONTENT, 14);
+            lv_obj_set_style_bg_opa(row, LV_OPA_TRANSP, 0);
+            lv_obj_set_flex_flow(row, LV_FLEX_FLOW_ROW);
+            lv_obj_set_flex_align(row, LV_FLEX_ALIGN_END, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+            lv_obj_set_style_pad_column(row, 3, 0);
+            if (fail) {
+                lv_obj_t *bang = box(row, 0, 0, 12, 12, col::SURF);
+                lv_obj_set_style_radius(bang, LV_RADIUS_CIRCLE, 0);
+                lv_obj_center(label(bang, &tfield_font_12b, col::BLUE, "!"));
+                label(row, &tfield_font_12b, col::SURF, tr(st.c_str()));
+                label(row, &tfield_font_12, col::SURF, m.time.c_str());
+            } else {
+                label(row, &tfield_font_12, col::SURF, m.time.c_str());
+                picto(row, st == "Entregado" && !cur_channel_ ? &tfield_picto_checks : &tfield_picto_check, col::SURF);
+            }
+        } else { // sin estado (o uno que no es de la lista): la hora, como antes
+            std::string t = st.empty() ? m.time : std::string(tr(st.c_str())) + " " + m.time;
+            label(b, &tfield_font_12, col::SURF, t.c_str());
+        }
         lv_obj_set_flex_align(b, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_END, LV_FLEX_ALIGN_END);
         ui::align(b, LV_ALIGN_TOP_RIGHT, 0, 0);
     }

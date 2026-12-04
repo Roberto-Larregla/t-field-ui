@@ -19,6 +19,7 @@ struct Status {
     int8_t battery = -1;      // % propio (-1 = desconocido, 101 = alimentado)
     uint8_t sats = 0;
     bool gps_fix = false;
+    bool gps_on = true;       // GPS encendido en Ajustes (lo pone App)
     std::string short_name;   // "EQ1"
     uint32_t epoch = 0;       // hora UTC (segundos desde 1970)
     // para Ajustes · Nodo y hora
@@ -62,6 +63,11 @@ struct Position {
     double lat = 0, lon = 0;
     int32_t alt = 0;     // m
     uint16_t acc_m = 0;  // precisión horizontal
+    // la lectura del GPS propio (Ajustes › GPS y posición); 0 = no se sabe
+    uint8_t sats = 0;        // satélites en uso
+    uint8_t fix_type = 0;    // 2: 2D, 3: 3D
+    uint8_t fix_quality = 0; // 1 GPS, 2 DGPS (con corrección SBAS)…
+    uint16_t hdop = 0, pdop = 0; // dilución de la precisión × 100
 };
 
 // Punto guardado

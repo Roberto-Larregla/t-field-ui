@@ -10,6 +10,8 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
+#include <cstdlib>
 #include <cstdio>
 #include <utility>
 
@@ -27,6 +29,7 @@ LV_IMAGE_DECLARE(tfield_picto_walk);
 LV_IMAGE_DECLARE(tfield_picto_battery);
 LV_IMAGE_DECLARE(tfield_picto_moon);
 LV_IMAGE_DECLARE(tfield_picto_tent);
+LV_IMAGE_DECLARE(tfield_picto_sat24);
 
 namespace tfield {
 
@@ -527,6 +530,7 @@ void SettingsScreen::apply(const Settings &s) { app_->update_settings(s); }
 void SettingsScreen::show_home()
 {
     commit_texts();
+    stop_gps();
     section_ = -1;
     rows_.clear();
     lv_obj_clean(page_);
@@ -564,6 +568,7 @@ void SettingsScreen::show_section(int sec)
 
 void SettingsScreen::build_section(int sec)
 {
+    stop_gps();
     rows_.clear();
     lv_obj_clean(page_);
     switch (sec) {
@@ -806,9 +811,157 @@ void SettingsScreen::sec_screen()
     add(NOTE, tr("Brillo bajo y apagado r\xC3\xA1pido son lo que m\xC3\xA1s alarga la bater\xC3\xAD" "a. La radio y el GPS gastan mucho menos que la pantalla encendida."));
 }
 
+// ------------------------------------------------- estado del GPS (arriba de GPS y posición)
+// Un recuadro como los de la ficha de un nodo: etiqueta chica arriba y el valor debajo
+static lv_obj_t *gp_tile(lv_obj_t *p, int32_t x, int32_t y, int32_t w, int32_t h, const char *cap, lv_obj_t **val,
+                         lv_obj_t **cap_out = nullptr)
+{
+    lv_obj_t *t = box(p, x, y, w, h, col::SURF);
+    lv_obj_set_style_radius(t, 4, 0);
+    border(t, col::LINE, 1);
+    lv_obj_t *l = label(t, &tfield_font_12, col::INK2, cap);
+    lv_obj_set_pos(l, 6, 2);
+    lv_obj_set_size(l, w - 12, 14);
+    lv_label_set_long_mode(l, LV_LABEL_LONG_MODE_DOTS);
+    *val = label(t, &tfield_font_14b, col::INK, "");
+    lv_obj_set_pos(*val, 6, h - 20);
+    lv_obj_set_size(*val, w - 12, 17);
+    lv_label_set_long_mode(*val, LV_LABEL_LONG_MODE_DOTS);
+    if (cap_out)
+        *cap_out = l;
+    return t;
+}
+
+// Todo sale de lo que el firmware de Meshtastic ya entrega de su GPS (la última lectura con
+// posición): satélites en uso, 2D/3D, HDOP/PDOP y altitud. Mientras busca no informa cuántos
+// satélites ve, ni por constelación: eso no se muestra.
+void SettingsScreen::gps_panel()
+{
+    lv_obj_t *p = box(page_, 0, 0, SCREEN_W, 113, col::BG);
+    lv_obj_t *big = box(p, 3, 3, 104, 72, col::SURF); // los satélites, en grande
+    lv_obj_set_style_radius(big, 4, 0);
+    border(big, col::GPS, 2);
+    lv_obj_align(picto(big, &tfield_picto_sat24, col::GPS), LV_ALIGN_TOP_MID, 0, 1);
+    gp_.sats = label(big, &tfield_font_24b, col::INK, "");
+    lv_obj_align(gp_.sats, LV_ALIGN_TOP_MID, 0, 23);
+    gp_.sats_cap = label(big, &tfield_font_12b, col::INK, "");
+    lv_obj_align(gp_.sats_cap, LV_ALIGN_TOP_MID, 0, 49);
+    gp_tile(p, 110, 3, 102, 35, tr("posici\xC3\xB3n"), &gp_.fix);
+    gp_tile(p, 215, 3, 102, 35, tr("precisi\xC3\xB3n"), &gp_.prec);
+    gp_.age_tile = gp_tile(p, 110, 40, 102, 35, tr("\xC3\xBAltima lectura"), &gp_.age);
+    gp_tile(p, 215, 40, 102, 35, tr("altitud"), &gp_.alt);
+    lv_obj_t *w = gp_tile(p, 3, 78, 314, 32, "", &gp_.utm, &gp_.utm_cap);
+    lv_obj_set_width(gp_.utm_cap, 190);
+    gp_.dop = label(w, &tfield_font_12, col::INK2, "");
+    ui::align(gp_.dop, LV_ALIGN_TOP_RIGHT, -6, 2);
+    refresh_gps();
+    gps_timer_ = lv_timer_create([](lv_timer_t *t) { static_cast<SettingsScreen *>(lv_timer_get_user_data(t))->refresh_gps(); },
+                                 1000, this); // "hace 12 s" corre
+}
+
+void SettingsScreen::stop_gps()
+{
+    if (gps_timer_)
+        lv_timer_delete(gps_timer_);
+    gps_timer_ = nullptr;
+    gp_ = {};
+}
+
+void SettingsScreen::refresh_gps()
+{
+    if (!gp_.sats)
+        return;
+    const Position &p = app_->position();
+    bool on = app_->settings().gps, fix = on && app_->status().gps_fix && p.valid;
+    char b[64];
+    auto decimal = [](char *s) { // "1,1" en español
+        if (!english())
+            for (; *s; s++)
+                if (*s == '.')
+                    *s = ',';
+    };
+    // satélites en uso
+    if (fix && p.sats)
+        std::snprintf(b, sizeof(b), "%u", (unsigned)p.sats);
+    else
+        std::snprintf(b, sizeof(b), "--");
+    set_text(gp_.sats, b);
+    set_color(gp_.sats, fix && p.sats ? col::INK : col::MUTED);
+    set_text(gp_.sats_cap, !on ? tr("GPS apagado") : fix ? tr("sat\xC3\xA9lites en uso") : tr("buscando\xE2\x80\xA6"));
+    set_color(gp_.sats_cap, !on ? col::MUTED : fix ? col::INK : col::GPS);
+    // posición: 3D, 2D (sin altura confiable) o, si el receptor no lo dice, "fija"; con SBAS, DGPS
+    if (fix) {
+        std::snprintf(b, sizeof(b), "%s%s", p.fix_type == 3 ? "3D" : p.fix_type == 2 ? "2D" : tr("fija"),
+                      p.fix_quality == 2 ? " \xC2\xB7 DGPS" : "");
+        set_text(gp_.fix, b);
+        set_color(gp_.fix, p.fix_type == 2 ? col::AMBER : col::GOOD);
+    } else {
+        set_text(gp_.fix, on ? tr("sin fijar") : "--");
+        set_color(gp_.fix, on ? col::AMBER : col::MUTED);
+    }
+    // precisión estimada: HDOP × 3 m (un receptor de hoy, a cielo abierto); buena hasta HDOP 2
+    if (fix && p.hdop) {
+        long m = std::max(1L, std::lround(p.hdop * 3 / 100.0));
+        bool good = p.hdop <= 200, fair = p.hdop <= 500;
+        std::snprintf(b, sizeof(b), "\xC2\xB1%ld m \xC2\xB7 %s", m, good ? tr("buena") : fair ? tr("regular") : tr("mala"));
+        set_text(gp_.prec, b);
+        set_color(gp_.prec, good ? col::GOOD : fair ? col::AMBER : col::RED);
+    } else if (fix && p.acc_m) {
+        std::snprintf(b, sizeof(b), "\xC2\xB1%u m", (unsigned)p.acc_m);
+        set_text(gp_.prec, b);
+        set_color(gp_.prec, col::INK);
+    } else {
+        set_text(gp_.prec, "--");
+        set_color(gp_.prec, col::MUTED);
+    }
+    // última lectura: sin posición ahora, en ámbar (es lo último que se supo)
+    uint32_t age = app_->position_age_s();
+    std::string ago = age < 2 ? std::string(tr("ahora")) : age < 60 ? std::string() : ago_text(age);
+    if (age >= 2 && age < 60) {
+        std::snprintf(b, sizeof(b), english() ? "%u s ago" : "hace %u s", (unsigned)age);
+        ago = b;
+    }
+    set_text(gp_.age, p.valid ? ago.c_str() : "--");
+    set_color(gp_.age, !p.valid ? col::MUTED : fix ? col::INK : col::AMBER);
+    set_bg(gp_.age_tile, p.valid && !fix ? col::AMBER_BG : col::SURF);
+    // altitud y posición UTM
+    if (p.valid) {
+        int32_t a = p.alt;
+        if (a >= 1000 || a <= -1000)
+            std::snprintf(b, sizeof(b), "%s%d %03d m", a < 0 ? "\xE2\x88\x92" : "", (int)std::abs(a) / 1000, (int)std::abs(a) % 1000);
+        else
+            std::snprintf(b, sizeof(b), "%s%d m", a < 0 ? "\xE2\x88\x92" : "", (int)std::abs(a));
+        set_text(gp_.alt, b);
+        set_text(gp_.utm, format_utm(to_utm(p.lat, p.lon)).c_str());
+    } else {
+        set_text(gp_.alt, "--");
+        set_text(gp_.utm, "--");
+    }
+    set_color(gp_.alt, !p.valid ? col::MUTED : fix ? col::INK : col::INK2);
+    set_color(gp_.utm, !p.valid ? col::MUTED : fix ? col::INK : col::INK2);
+    if (p.valid && !fix)
+        std::snprintf(b, sizeof(b), tr("\xC3\xBAltima posici\xC3\xB3n UTM \xC2\xB7 %s"), ago.c_str());
+    else
+        std::snprintf(b, sizeof(b), "%s", tr("mi posici\xC3\xB3n UTM \xC2\xB7 WGS84"));
+    set_text(gp_.utm_cap, b);
+    // HDOP y PDOP (más bajo, mejor la geometría de los satélites)
+    b[0] = 0;
+    if (fix && p.hdop && p.pdop)
+        std::snprintf(b, sizeof(b), "HDOP %.1f \xC2\xB7 PDOP %.1f", p.hdop / 100.0, p.pdop / 100.0);
+    else if (fix && p.hdop)
+        std::snprintf(b, sizeof(b), "HDOP %.1f", p.hdop / 100.0);
+    decimal(b);
+    set_text(gp_.dop, b);
+}
+
 void SettingsScreen::sec_gps()
 {
+    gps_panel();
     Row &g = add(TOGGLE, tr("GPS"), "");
+    // la primera fila: al llegar a ella con la bola se ve también el estado de arriba
+    lv_obj_add_event_cb(
+        g.obj, [](lv_event_t *e) { lv_obj_scroll_to_y(static_cast<lv_obj_t *>(lv_event_get_user_data(e)), 0, LV_ANIM_ON); },
+        LV_EVENT_FOCUSED, page_);
     g.get = [this] { return ST.gps; };
     g.set = [this](bool v) {
         EDIT(s.gps = v);

@@ -54,7 +54,42 @@ PICTOS = [
     ("tfield_picto_mail32", "mail", 32, 1.7),
     ("tfield_picto_tag32", "tag", 32, 1.7),
     ("tfield_picto_route32", "route", 32, 1.7),
+    # Ajustes › GPS y posición: el recuadro de los satélites
+    ("tfield_picto_sat24", "satellite", 24, 1.8),
 ]
+
+# Marcas de entrega de los mensajes propios, dibujadas aquí (no son de Tabler): a 11–15 px un
+# trazo de 1,7 px con bordes suaves se lee mejor que un ícono reducido. ✓ salió de la radio;
+# ✓✓ el destinatario confirmó (la segunda recorta a la primera, con un margen, para no empastarse).
+# nombre en C, ancho, alto, trazos (cada uno, una lista de puntos en px)
+CHECK = [(1.2, 4.6), (3.9, 7.2), (9.4, 1.4)]
+CHECK2 = [(5.4, 4.6), (8.1, 7.2), (13.6, 1.4)]
+DRAWN = [
+    ("tfield_picto_check", 11, 9, [CHECK], None),
+    ("tfield_picto_checks", 15, 9, [CHECK2], [CHECK]),
+]
+
+
+def draw_strokes(w, h, strokes, width=1.7, s=8):
+    from PIL import ImageDraw
+    im = Image.new("L", (w * s, h * s), 0)
+    d = ImageDraw.Draw(im)
+    for pts in strokes:
+        p = [(x * s, y * s) for x, y in pts]
+        d.line(p, fill=255, width=int(width * s), joint="curve")
+        r = width * s / 2
+        for x, y in (p[0], p[-1]):
+            d.ellipse([x - r, y - r, x + r, y + r], fill=255)
+    return im
+
+
+def draw_mark(w, h, front, behind):
+    from PIL import ImageChops
+    im = draw_strokes(w, h, front)
+    if behind: # la de atrás, sin lo que queda a 1,1 px de la de adelante
+        halo = draw_strokes(w, h, front, width=1.7 + 2.2)
+        im = ImageChops.lighter(im, ImageChops.multiply(draw_strokes(w, h, behind), ImageChops.invert(halo)))
+    return im.resize((w, h), Image.LANCZOS).tobytes()
 
 
 def render(svg_path, size, stroke):
@@ -79,9 +114,12 @@ def main():
         "#endif",
         "",
     ]
-    for cname, icon, size, stroke in PICTOS:
-        data = render(f"{src}/{icon}.svg", size, stroke)
-        out.append(f"// {icon} · {size} px")
+    items = [(c, f"{i} · {n} px", n, n, lambda i=i, n=n, k=k: render(f"{src}/{i}.svg", n, k)) for c, i, n, k in PICTOS]
+    items += [(c, f"marca de entrega · {w}x{h} px", w, h, lambda w=w, h=h, f=f, b=b: draw_mark(w, h, f, b))
+              for c, w, h, f, b in DRAWN]
+    for cname, note, size, height, make in items:
+        data = make()
+        out.append(f"// {note}")
         out.append(f"static const uint8_t {cname}_map[] = {{")
         for i in range(0, len(data), size):
             out.append("    " + ", ".join(f"0x{b:02x}" for b in data[i:i + size]) + ",")
@@ -91,7 +129,7 @@ def main():
         out.append("    .header.magic = LV_IMAGE_HEADER_MAGIC,")
         out.append("    .header.cf = LV_COLOR_FORMAT_A8,")
         out.append(f"    .header.w = {size},")
-        out.append(f"    .header.h = {size},")
+        out.append(f"    .header.h = {height},")
         out.append(f"    .header.stride = {size},")
         out.append(f"    .data_size = sizeof({cname}_map),")
         out.append(f"    .data = {cname}_map,")

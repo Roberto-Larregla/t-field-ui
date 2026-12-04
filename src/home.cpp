@@ -160,6 +160,14 @@ void HomeScreen::create(App *app)
     ui::align(name_, LV_ALIGN_TOP_RIGHT, -6, 3);
     gps_ = label(top, &tfield_font_12b, col::INK, "");
     ui::align(gps_, LV_ALIGN_TOP_RIGHT, -6, 24);
+    for (lv_obj_t *&d : gps_dots_) { // GPS buscando: se encienden por turno junto a "GPS"
+        d = box(top, 0, 0, 4, 4, col::LINE);
+        lv_obj_set_style_radius(d, LV_RADIUS_CIRCLE, 0);
+        show(d, false);
+    }
+    search_timer_ = lv_timer_create([](lv_timer_t *t) { static_cast<HomeScreen *>(lv_timer_get_user_data(t))->search_tick(); },
+                                    250, this);
+    lv_timer_pause(search_timer_);
     bat_pct_ = label(top, &tfield_font_12b, col::INK, "");
     bat_ = battery(top, 0, 0);
 
@@ -280,25 +288,52 @@ void HomeScreen::set_status(const Status &s)
         left = now >= set ? 1440 - now + rise : rise - now;
         left = LV_CLAMP(0, left, span);
     }
+    // sin posición todavía y el GPS encendido: la cúpula sin luz, que un satélite cruza
+    bool searching = s.gps_on && !s.gps_fix;
+    search_sky_ = !sun && s.daylight_min < 0 && searching;
     if (sun) {
         set_text(daylight_, format_daylight(left));
         set_color(daylight_, day ? col::AMBER : col::SLATE);
         set_text(dl_unit_, day ? tr("de luz") : tr("de noche"));
         set_text(rise_, day ? s.sunrise : s.sunset); // extremos del tramo
         set_text(set_, day ? s.sunset : s.sunrise);
+    } else if (search_sky_) {
+        set_text(daylight_, "GPS");
+        set_color(daylight_, col::INK2);
+        set_text(dl_unit_, tr("buscando"));
     } else {
         set_text(daylight_, s.daylight_min == 0 ? tr("Noche") : tr("Sin posici\xC3\xB3n"));
         set_color(daylight_, col::INK2);
         ui::align(daylight_, LV_ALIGN_TOP_MID, SKY_CX - SCREEN_W / 2, 11); // sin dibujo: al medio
+        sky_mode_ = -1; // lo que vuelva a dibujarse se ubica de nuevo
     }
-    for (lv_obj_t *o : {sky_, horizon_, sun_, dl_unit_, rise_, set_})
+    for (lv_obj_t *o : {sky_, horizon_, sun_, dl_unit_})
+        show(o, sun || search_sky_);
+    for (lv_obj_t *o : {rise_, set_})
         show(o, sun);
     if (sun)
         place_sky(day, span, left);
+    else if (search_sky_)
+        place_search();
 
     set_text(name_, s.short_name);
-    snprintf(buf, sizeof(buf), s.gps_fix ? "GPS %u" : "GPS --", s.sats);
+    // GPS: "GPS 9" con posición; buscando, "GPS" y tres puntos que se encienden por turno;
+    // apagado en Ajustes, "GPS --"
+    snprintf(buf, sizeof(buf), s.gps_fix ? "GPS %u" : searching ? "GPS" : "GPS --", s.sats);
     set_text(gps_, buf);
+    set_color(gps_, searching ? col::INK2 : col::INK);
+    ui::align(gps_, LV_ALIGN_TOP_RIGHT, searching ? -6 - 20 : -6, 24);
+    for (int k = 0; k < 3; k++) {
+        show(gps_dots_[k], searching);
+        if (searching)
+            ui::align_to(gps_dots_[k], gps_, LV_ALIGN_OUT_RIGHT_MID, 4 + k * 6, 1);
+    }
+    if (searching && lv_timer_get_paused(search_timer_)) {
+        search_step_ = 0;
+        search_tick();
+        lv_timer_resume(search_timer_);
+    } else if (!searching)
+        lv_timer_pause(search_timer_);
     if (s.battery > 100) // 101: llena o cargando (la T-Deck no sabe si está enchufada)
         set_text(bat_pct_, "100%");
     else if (s.battery >= 0) {
@@ -348,10 +383,52 @@ void HomeScreen::place_sky(bool day, int32_t span, int32_t left)
         lv_arc_set_angles(sky_, (int32_t)a, (int32_t)a1 + 1);
     else
         lv_arc_set_angles(sky_, (int32_t)a1, (int32_t)a + 1);
-    float rad = a * 3.14159265f / 180.0f;
+    put_sun(day, f);
+}
+
+void HomeScreen::put_sun(bool day, float f)
+{
+    static const float HALF = std::asin((float)SKY_HALF / SKY_R) * 180.0f / 3.14159265f;
+    int32_t hz = day ? DAY_HZ : NIGHT_HZ;
+    int32_t cy = day ? hz - SKY_RISE + SKY_R : hz + SKY_RISE - SKY_R;
+    float a0 = day ? 270.0f - HALF : 90.0f + HALF, a1 = day ? 270.0f + HALF : 90.0f - HALF;
+    float rad = (a0 + f * (a1 - a0)) * 3.14159265f / 180.0f;
     int32_t sx = SKY_CX + (int32_t)std::lround(SKY_R * std::cos(rad));
     int32_t sy = cy + (int32_t)std::lround(SKY_R * std::sin(rad));
     lv_obj_set_pos(sun_, sx - SUN_D / 2, sy - SUN_D / 2);
+}
+
+// GPS buscando, sin posición todavía: la cúpula del día sin luz (todo gris), "GPS" dentro y
+// "buscando" bajo el horizonte; el satélite (color del GPS) la cruza (search_tick)
+void HomeScreen::place_search()
+{
+    if (sky_mode_ == 2)
+        return;
+    sky_mode_ = -1;
+    place_sky(true, 1, 1); // la geometría y los textos del día
+    sky_mode_ = 2;         // el próximo place_sky vuelve a poner sus colores
+    lv_obj_set_style_arc_color(sky_, c(col::LINE), LV_PART_INDICATOR);
+    set_bg(sun_, col::GPS);
+    put_sun(true, 0.08f + 0.84f * (float)(search_step_ % 24) / 23.0f);
+}
+
+// cada 1/4 s mientras busca: los puntos cambian cada 1/2 s; el satélite cruza en 6 s
+void HomeScreen::search_tick()
+{
+    int lit = (int)((search_step_ / 2) % 3);
+    for (int k = 0; k < 3; k++)
+        set_bg(gps_dots_[k], k == lit ? col::GPS : col::LINE);
+    if (search_sky_ && sky_mode_ == 2)
+        put_sun(true, 0.08f + 0.84f * (float)(search_step_ % 24) / 23.0f);
+    search_step_++;
+}
+
+void HomeScreen::release()
+{
+    if (search_timer_) {
+        lv_timer_delete(search_timer_);
+        search_timer_ = nullptr;
+    }
 }
 
 void HomeScreen::set_recording(bool on)
@@ -429,7 +506,7 @@ void HomeScreen::set_team(const std::vector<TeamNode> &team)
         ui::align_to(r.bars, r.bat, LV_ALIGN_OUT_LEFT_MID, -4, -1);
         battery_set(r.bat, n.battery, col::INK);
         set_color(r.pct, battery_ink(n.battery, col::INK));
-        signal_set(r.bars, n.stale ? 0 : n.signal, col::INK, n.stale ? 0xE3D3B5 : col::LINE);
+        signal_set(r.bars, n.stale ? 0 : n.signal, n.stale ? 0xE3D3B5 : col::LINE);
         if (n.dist_m >= 0)
             set_text(r.dist, format_distance(n.dist_m));
         else

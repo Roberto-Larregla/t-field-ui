@@ -37,7 +37,8 @@ constexpr uint32_t SLATE_DK = 0x423328; // Ajustes presionado
 constexpr uint32_t AMBER    = 0x935700; // dato antiguo
 constexpr uint32_t AMBER_BG = 0xFCEFD6;
 constexpr uint32_t RED      = 0xC81E1E; // batería crítica
-constexpr uint32_t GPS      = 0x2F5A93; // sección GPS de Ajustes
+constexpr uint32_t GPS      = 0x2F5A93; // sección GPS de Ajustes; el satélite que busca señal
+constexpr uint32_t GOOD     = 0x2E7D3A; // señal buena y GPS preciso (verde: no es el oliva del Mapa)
 } // namespace col
 
 // Modo oscuro: los mismos nombres de color, con su par oscuro (theme.cpp). Cambiar de modo

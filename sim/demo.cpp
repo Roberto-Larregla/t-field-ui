@@ -185,6 +185,11 @@ Position position()
     p.lon = MY_LON;
     p.alt = my_alt();
     p.acc_m = 4;
+    p.sats = 9; // la lectura del GPS, como la entrega el firmware
+    p.fix_type = 3;
+    p.fix_quality = 1;
+    p.hdop = 110;
+    p.pdop = 180;
     return p;
 }
 

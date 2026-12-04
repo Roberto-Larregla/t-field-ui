@@ -42,6 +42,7 @@ class HomeScreen {
     void notify_sent(const std::string &to, const std::string &text);
     std::string selected_id() const;
     void clear_sent();
+    void release(); // antes de rehacer las pantallas: su temporizador
     lv_obj_t *screen = nullptr;
     lv_group_t *group = nullptr;
 
@@ -65,8 +66,16 @@ class HomeScreen {
     App *app_ = nullptr;
     lv_obj_t *clock_, *date_, *daylight_, *dl_unit_, *rise_, *set_;
     lv_obj_t *sky_, *horizon_, *sun_, *moon_cut_; // arco del sol (de día) o de la noche
-    int sky_mode_ = -1;                             // 1 día (cúpula), 0 noche (valle), -1 sin dibujo
+    int sky_mode_ = -1; // 1 día (cúpula), 0 noche (valle), 2 GPS buscando (cúpula sin luz), -1 sin dibujo
     void place_sky(bool day, int32_t span, int32_t left);
+    void put_sun(bool day, float f); // el sol (o el satélite) en la fracción f del arco
+    // GPS buscando: tres puntos junto a "GPS" y, sin posición todavía, un satélite que cruza el arco
+    void place_search();
+    void search_tick();
+    lv_timer_t *search_timer_ = nullptr;
+    uint32_t search_step_ = 0;
+    bool search_sky_ = false;
+    lv_obj_t *gps_dots_[3]{};
     lv_obj_t *name_, *bat_, *bat_pct_, *gps_;
     lv_obj_t *team_count_, *team_list_, *chat_badge_, *chat_list_, *team_empty_ = nullptr;
     lv_obj_t *quick_label_, *rec_label_ = nullptr, *rec_dot_ = nullptr;
@@ -121,6 +130,13 @@ class MessagesScreen {
     void add_bubble(const Message &m);
     void trim_bubbles(size_t keep);
     size_t bubble_count() const;
+    lv_obj_t *day_separator(uint32_t epoch);
+    // separadores de día y mensajes seguidos: lo último que dibujó add_bubble
+    int64_t last_day_ = 0, shown_today_ = 0; // días locales; 0: aún nada (o sin hora)
+    uint32_t last_epoch_ = 0;
+    std::string last_from_;
+    bool last_mine_ = true, cur_channel_ = false;
+    lv_obj_t *last_line_ = nullptr, *last_tail_ = nullptr;
     std::vector<std::pair<lv_obj_t *, lv_obj_t *>> bubble_btns_; // (burbuja, botón dentro)
     lv_obj_t *more_btn_ = nullptr, *del_btn_ = nullptr, *del_lbl_ = nullptr;
     bool del_armed_ = false;
@@ -219,6 +235,7 @@ class SettingsScreen {
     int section() const { return section_; }
     void refresh(); // tras un cambio de ajustes, del equipo o del canal
     int focused_row() const;  // índice en el grupo (para volver al mismo lugar)
+    void release() { stop_gps(); } // antes de rehacer las pantallas
     void focus_row(int index);
     lv_obj_t *screen = nullptr;
     lv_group_t *group = nullptr;
@@ -248,6 +265,15 @@ class SettingsScreen {
     void build_section(int s);
     void sec_screen();
     void sec_gps();
+    // Ajustes › GPS y posición: el estado del GPS, arriba (se pone al día cada segundo)
+    struct GpsPanel {
+        lv_obj_t *sats, *sats_cap, *fix, *prec, *age_tile, *age, *alt, *utm_cap, *utm, *dop;
+    };
+    GpsPanel gp_{};
+    lv_timer_t *gps_timer_ = nullptr;
+    void gps_panel();
+    void refresh_gps();
+    void stop_gps();
     void sec_messages();
     void sec_map();
     void sec_channel();
@@ -457,6 +483,7 @@ class App {
     void refresh_input_group();
     const Track &track() const { return track_; }
     const Position &position() const { return position_; }
+    uint32_t position_age_s() const; // desde la última lectura del GPS (0 si recién)
     // Tarjeta SD: el adaptador dice al arrancar si hay una (no se busca después: buscarla
     // detiene la pantalla 1-2 s). Sin tarjeta no se ofrece guardar rutas ni puntos.
     void set_sd(bool ok);
@@ -482,6 +509,7 @@ class App {
         return it == msg_added_.end() ? 0 : it->second;
     }
     const Status &status() const { return status_; }
+    int32_t utc_offset() const; // hora local − UTC, en segundos (0 sin hora)
 
     // para la hora en "Enviado 14:32"
     std::string now_hhmm() const;
@@ -519,6 +547,7 @@ class App {
     uint32_t next_msg_id_ = 0;
     void forget_chat(const std::string &chat_id, bool remove, bool notify = true);
     Position position_;
+    uint32_t position_tick_ = 0; // lv_tick de la última posición válida
     std::vector<Waypoint> waypoints_;
     Track track_;
     std::vector<SavedTrack> saved_tracks_;

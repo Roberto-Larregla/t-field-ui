@@ -1,6 +1,7 @@
 // Pruebas de funciones puras: formato, geodesia, sol, GPX, ajustes.
 #include "tfield/format.h"
 #include "tfield/gpx.h"
+#include "tfield/i18n.h"
 #include "tfield/settings.h"
 #include "harness.h"
 
@@ -24,6 +25,28 @@ TEST(formato_distancia)
     CHECK_EQ(format_distance(9950), std::string("10 km")); // no "10,0 km"
     CHECK_EQ(format_distance(12345), std::string("12 km"));
     CHECK_EQ(format_distance(2000000000), std::string("2000000 km"));
+}
+
+TEST(dias_del_chat)
+{
+    const uint32_t now = epoch_from_utc(2026, 11, 20, 17, 32, 0); // vie 20 nov, 14:32 en Chile
+    const int32_t cl = -3 * 3600;
+    CHECK_EQ(chat_day(now - 60, now, cl), std::string("Hoy"));
+    CHECK_EQ(chat_day(epoch_from_utc(2026, 11, 20, 3, 30, 0), now, cl), std::string("Hoy"));   // 00:30 local
+    CHECK_EQ(chat_day(epoch_from_utc(2026, 11, 20, 2, 59, 0), now, cl), std::string("Ayer"));  // 23:59 local
+    CHECK_EQ(chat_day(now - 3 * 86400, now, cl), std::string("Martes"));
+    CHECK_EQ(chat_day(now - 6 * 86400, now, cl), std::string("S\xC3\xA1" "bado"));
+    CHECK_EQ(chat_day(now - 7 * 86400, now, cl), std::string("13 nov"));
+    CHECK_EQ(chat_day(epoch_from_utc(2025, 12, 28, 15, 0, 0), now, cl), std::string("28 dic 2025"));
+    CHECK_EQ(chat_day(now + 86400, now, cl), std::string("21 nov")); // reloj adelantado de otro nodo
+    g_lang = Lang::En;
+    CHECK_EQ(chat_day(now - 60, now, cl), std::string("Today"));
+    CHECK_EQ(chat_day(now - 86400, now, cl), std::string("Yesterday"));
+    CHECK_EQ(chat_day(now - 3 * 86400, now, cl), std::string("Tuesday"));
+    CHECK_EQ(chat_day(now - 17 * 86400, now, cl), std::string("Nov 3"));
+    CHECK_EQ(chat_day(epoch_from_utc(2025, 12, 28, 15, 0, 0), now, cl), std::string("Dec 28, 2025"));
+    g_lang = Lang::Es;
+    CHECK_EQ(local_day(epoch_from_utc(2026, 11, 20, 2, 59, 0), cl) + 1, local_day(now, cl));
 }
 
 TEST(formato_varios)

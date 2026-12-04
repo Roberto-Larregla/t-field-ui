@@ -56,7 +56,9 @@ uint32_t battery_ink(int pct, uint32_t ink);
 
 // 4 barras de señal (11x9).
 lv_obj_t *signal_bars(lv_obj_t *parent, int32_t x, int32_t y);
-void signal_set(lv_obj_t *bars, uint8_t level, uint32_t on, uint32_t off);
+// level 0..4: las barras encendidas toman el color de la calidad (signal_ink); las demás, "off"
+void signal_set(lv_obj_t *bars, uint8_t level, uint32_t off);
+uint32_t signal_ink(uint8_t level); // verde 3–4, ámbar 2, rojo 1
 
 // Curvas de nivel de un lugar de Chile (fonts/topo.py, imágenes A8) teñidas con el tema:
 // centradas en parent y fuera de su flex.

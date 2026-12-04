@@ -1,7 +1,9 @@
 #include "tfield/format.h"
 #include "tfield/i18n.h"
+#include "tfield/gpx.h"
 
 #include <cmath>
+#include <cstdlib>
 #include <cstdio>
 
 namespace tfield {
@@ -69,6 +71,40 @@ std::string format_ago(uint32_t s)
         snprintf(buf, sizeof(buf), "%u h", (unsigned)(s / 3600));
     else
         snprintf(buf, sizeof(buf), "%u d", (unsigned)(s / 86400));
+    return buf;
+}
+
+int64_t local_day(uint32_t epoch, int32_t utc_off_s)
+{
+    int64_t t = (int64_t)epoch + utc_off_s;
+    return t >= 0 ? t / 86400 : (t - 86399) / 86400;
+}
+
+std::string chat_day(uint32_t epoch, uint32_t now, int32_t utc_off_s)
+{
+    static const char *dias[] = {"Jueves", "Viernes", "S\xC3\xA1" "bado", "Domingo", "Lunes", "Martes", "Mi\xC3\xA9rcoles"};
+    static const char *days[] = {"Thursday", "Friday", "Saturday", "Sunday", "Monday", "Tuesday", "Wednesday"};
+    static const char *meses[] = {"ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"};
+    static const char *months[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+    int64_t d = local_day(epoch, utc_off_s), today = local_day(now, utc_off_s);
+    if (d == today)
+        return english() ? "Today" : "Hoy";
+    if (d == today - 1)
+        return english() ? "Yesterday" : "Ayer";
+    if (d < today && today - d < 7) { // 1970-01-01 fue jueves
+        // un puntero, no "(c ? a : b)[i]": GCC 13 con UBSan compila mal ese subíndice sobre arreglos
+        const char *const *wd = english() ? days : dias;
+        return wd[((d % 7) + 7) % 7];
+    }
+    std::string iso = iso8601((uint32_t)(d * 86400)), now_iso = iso8601((uint32_t)(today * 86400)); // "2026-11-20T…"
+    int mon = std::atoi(iso.substr(5, 2).c_str()), mday = std::atoi(iso.substr(8, 2).c_str());
+    const char *const *mt = english() ? months : meses;
+    char buf[24];
+    bool year = iso.compare(0, 4, now_iso, 0, 4) != 0;
+    if (english())
+        snprintf(buf, sizeof(buf), year ? "%s %d, %s" : "%s %d", mt[(mon + 11) % 12], mday, iso.substr(0, 4).c_str());
+    else
+        snprintf(buf, sizeof(buf), year ? "%d %s %s" : "%d %s", mday, mt[(mon + 11) % 12], iso.substr(0, 4).c_str());
     return buf;
 }
 

@@ -377,8 +377,14 @@ lv_obj_t *signal_bars(lv_obj_t *parent, int32_t x, int32_t y)
     return s;
 }
 
-void signal_set(lv_obj_t *bars, uint8_t level, uint32_t on, uint32_t off)
+uint32_t signal_ink(uint8_t level)
 {
+    return level >= 3 ? col::GOOD : level == 2 ? col::AMBER : col::RED;
+}
+
+void signal_set(lv_obj_t *bars, uint8_t level, uint32_t off)
+{
+    uint32_t on = signal_ink(level);
     for (uint32_t i = 0; i < 4; i++)
         set_bg(lv_obj_get_child(bars, i), i < level ? on : off);
 }
