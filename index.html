@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>T-Field UI · simulador</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: herramienta de taller, sobria y precisa
+   IDEA: el propio equipo sobre la mesa de trabajo
+   PICTURE: la T-Deck con su pantalla real, grande y nítida
+   COLOUR and TYPE: carcasa grafito, fondo de mesa claro, turquesa de Mensajes (tema Atacama) como acento; Atkinson Hyperlegible
+   LAYOUT: equipo arriba y al centro, controles y atajos debajo */
+:root{color-scheme:light dark;--bg:light-dark(#e9eef1,#0f1418);--ink:light-dark(#10212b,#e6edf2);--ink2:light-dark(#4a5a66,#a6b4be);--line:light-dark(#c9d3da,#2c3740);--body:#1c2329;--accent:#146a72}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1100px;margin:0 auto;padding:clamp(20px,4vw,48px) max(4vw,14px);display:flex;flex-direction:column;align-items:center;gap:22px}
+h1{font-size:clamp(26px,4vw,38px);line-height:1.05;margin:0;text-wrap:balance;text-align:center}
+.logo{color:var(--ink);--logo-acento:light-dark(#146a72,#f0a83a)}
+.logo svg{display:block;height:clamp(44px,8vw,72px);width:auto;margin:0 auto}
+.lema{margin:6px 0 0;text-align:center;font-weight:700;font-size:clamp(15px,2.4vw,19px);color:light-dark(#146a72,#f0a83a)}
+.lema+.sub{margin-top:12px}
+.sub{margin:6px 0 0;color:var(--ink2);text-align:center;font-size:15px}
+.device{background:var(--body);border-radius:26px;padding:18px 18px 22px;box-shadow:0 1px 0 #3a444c inset,0 18px 40px rgba(0,0,0,.28);display:flex;flex-direction:column;align-items:center;gap:12px;max-width:100%}
+.bezel{background:#06090b;border-radius:8px;padding:8px;max-width:100%;position:relative}
+.calib{position:absolute;touch-action:none;cursor:crosshair;outline:none}
+.calib svg{display:block;width:100%;height:100%}
+canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none;outline:none;background:#fff;max-width:100%}
+canvas:focus-visible{box-shadow:0 0 0 3px var(--accent)}
+.brand{color:#7d8b95;font-size:13px;letter-spacing:.02em}
+.bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}
+.bar span{color:var(--ink2);font-size:15px;margin-right:4px}
+button{font:inherit;font-size:16px;font-weight:700;min-height:44px;min-width:56px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:light-dark(#fff,#1a2228);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px 22px;width:min(760px,100%);margin:0;padding:16px 18px;border:1px solid var(--line);border-radius:12px;background:light-dark(#fff,#151c21)}
+.keys div{display:flex;gap:10px;align-items:baseline;font-size:15px}
+kbd{font:700 13px/1 "Atkinson Hyperlegible",system-ui,sans-serif;padding:4px 7px;border-radius:5px;border:1px solid var(--line);border-bottom-width:2px;white-space:nowrap;background:light-dark(#f4f7f9,#1f2830)}
+.note{color:var(--ink2);font-size:14px;text-align:center;margin:0}
+#status{color:var(--ink2);font-size:15px;min-height:1.5em}
+details{width:min(760px,100%);border:1px solid var(--line);border-radius:12px;background:light-dark(#fff,#151c21);padding:12px 16px}
+summary{cursor:pointer;font-size:15px}
+.gpxbar{display:flex;gap:12px;align-items:center;margin-top:10px;color:var(--ink2);font-size:14px}
+pre{max-height:260px;overflow:auto;font-size:12px;line-height:1.4;background:light-dark(#f4f7f9,#0f1418);padding:10px;border-radius:8px;margin:10px 0 0}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1 class="logo"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -1092 3326 1114" role="img" aria-label="T-Field"><title>T-Field</title><defs><mask id="ranuras"><rect x="-10000" y="-10000" width="20000" height="20000" fill="#fff"/><rect x="1640" y="-95" width="20" height="63" fill="#000"/><rect x="1725" y="-95" width="20" height="63" fill="#000"/></mask></defs><g fill="currentColor"><path transform="translate(0 0) scale(1 -1)" d="M230 0V529H15V668H602V529H387V0Z"/><path transform="translate(617 0) scale(1 -1)" d="M24 184V313H350V184Z"/><path transform="translate(991 0) scale(1 -1)" d="M44 0V668H522V529H202V413H522V274H202V0Z"/><path transform="translate(1850 0) scale(1 -1)" d="M296 -12Q216 -12 154.5 19.5Q93 51 58.5 110.0Q24 169 24 251Q24 330 60.5 388.0Q97 446 157.5 478.0Q218 510 290 510Q372 510 430.5 471.5Q489 433 519.0 365.5Q549 298 544 210H177Q181 158 215.5 132.0Q250 106 292 106Q327 106 352.5 116.5Q378 127 392 143L513 99Q474 42 415.5 15.0Q357 -12 296 -12ZM177 300H403Q402 348 370.0 372.5Q338 397 294 397Q251 397 217.5 374.0Q184 351 177 300Z"/><path transform="translate(2416 0) scale(1 -1)" d="M214 0Q153 0 117.0 10.5Q81 21 65.5 51.5Q50 82 50 140V668H202V180Q202 145 216.0 134.5Q230 124 268 124H311V0Z"/><path transform="translate(2730 0) scale(1 -1)" d="M243 -12Q179 -12 129.5 20.0Q80 52 52.0 111.5Q24 171 24 252Q24 333 52.0 390.5Q80 448 129.5 479.0Q179 510 243 510Q284 510 327.0 489.5Q370 469 394 428V668H546V194Q546 157 549.5 106.0Q553 55 563 0H418L398 67Q367 24 325.5 6.0Q284 -12 243 -12ZM292 106Q336 106 368.5 139.0Q401 172 401 249Q401 325 368.5 358.5Q336 392 292 392Q247 392 214.5 356.0Q182 320 182 252Q182 183 214.5 144.5Q247 106 292 106Z"/><rect x="1586" y="-127" width="212" height="127" rx="22" mask="url(#ranuras)"/><rect x="1638" y="-868" width="109" height="741"/></g><g fill="var(--logo-acento, #146a72)" stroke="var(--logo-acento, #146a72)" stroke-linecap="round"><circle cx="1692" cy="-868" r="84" stroke="none"/><path d="M1845 -964A180 180 0 0 1 1845 -773" fill="none" stroke-width="64"/><path d="M1540 -964A180 180 0 0 0 1540 -773" fill="none" stroke-width="64"/><path d="M1947 -1028A301 301 0 0 1 1947 -709" fill="none" stroke-width="64"/><path d="M1438 -1028A301 301 0 0 0 1438 -709" fill="none" stroke-width="64"/></g></svg></h1>
+    <p class="lema">UI para Meshtastic</p>
+    <p class="sub"><b>Simulador:</b> la interfaz de la T-Deck desde el código real. El mismo código LVGL que irá al equipo, compilado para el navegador · pantalla de 320 × 240 px</p>
+  </header>
+
+  <div class="device">
+    <div class="bezel"><canvas id="screen" width="320" height="240" tabindex="0" aria-label="Pantalla de la T-Deck. Toca o usa el teclado."></canvas></div>
+    <div class="brand">T-DECK PLUS · simulación</div>
+  </div>
+  <p id="status">Cargando…</p>
+
+  <div class="bar" role="group" aria-label="Escala de la pantalla">
+    <span>Escala</span>
+    <button type="button" data-scale="1">1×</button>
+    <button type="button" data-scale="2">2×</button>
+    <button type="button" data-scale="3">3×</button>
+  </div>
+
+  <section class="keys" aria-label="Teclado">
+    <div><kbd>Tab</kbd> <kbd>↓</kbd> siguiente elemento</div>
+    <div><kbd>Mayús+Tab</kbd> <kbd>↑</kbd> anterior</div>
+    <div><kbd>Enter</kbd> elegir · enviar</div>
+    <div><kbd>Esc</kbd> subir un nivel (ficha › Equipo › Inicio) · en la T-Deck, <kbd>Borrar</kbd> fuera de un texto o con el cuadro vacío (la pantalla no tiene botón Esc)</div>
+    <div>En el inicio: <kbd>1</kbd> Mensajes · <kbd>2</kbd> Equipo · <kbd>3</kbd> Mapa · <kbd>4</kbd> Ajustes</div>
+    <div><kbd>←</kbd><kbd>→</kbd> sobre las pestañas de Mensajes: cambiar de chat</div>
+    <div>Respuesta rápida: tocar la envía; mantenerla la edita (o el lápiz)</div>
+    <div><kbd>a…z</kbd> escribir (en Mensajes va directo al texto)</div>
+    <div><kbd>←</kbd><kbd>→</kbd> sobre el mapa: elegir un marcador (<kbd>Enter</kbd> abre su ficha, <kbd>Esc</kbd> lo suelta)</div>
+    <div><kbd>Enter</kbd> sobre el mapa sin nada elegido: tomarlo y moverlo con <kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> (<kbd>Enter</kbd> lo suelta)</div>
+    <div>Mapa: el botón de capas (bajo la regla) muestra u oculta capas y sus nombres</div>
+    <div><kbd>+</kbd> <kbd>−</kbd> zoom del mapa · arrastrar para moverlo</div>
+    <div>Grabar una ruta: dos toques («¿Grabar? toca otra vez»)</div>
+    <div><kbd>Esc</kbd> en un diálogo: cerrar sin borrar nada</div>
+    <div>Regla: el botón la activa y cada toque (o <kbd>Enter</kbd>) marca un punto en la cruz; mueve el mapa entre puntos. <kbd>Esc</kbd> quita el último</div>
+    <div>SOS: mantén presionado 2 s; para cancelar, otros 2 s</div>
+    <div>En Ajustes: arriba los modos (un toque cambia varios ajustes; mantenerlo apretado lo configura); <kbd>←</kbd><kbd>→</kbd> cambian la opción elegida</div>
+  </section>
+  <details id="gpxbox" hidden>
+    <summary>Último archivo guardado en la tarjeta SD (simulada): <b id="gpxname"></b></summary>
+    <div class="gpxbar"><button type="button" id="gpxcopy">Copiar</button><span id="gpxmsg"></span></div>
+    <pre id="gpxtext"></pre>
+  </details>
+  <p class="note">Datos de ejemplo; en el equipo los llena el firmware de Meshtastic. Lo que llega de la red: a los 25 s EQ2 comparte un punto, a los 40 s MNT4 (fuera del equipo) comparte otro, a los 55 s alguien escribe en LongFast y a los 70 s EQ2 te escribe un directo. Los mensajes suenan según Ajustes › Mensajes › Sonido, y el tono se escucha al elegirlo (el navegador deja sonar después del primer clic). Haz clic en la pantalla para usar el teclado.</p>
+</main>
+
+<script>
+{
+  const cv = document.getElementById('screen');
+  const ctx = cv.getContext('2d');
+  const img = ctx.createImageData(320, 240);
+  const statusEl = document.getElementById('status');
+  const scaleBtns = [...document.querySelectorAll('[data-scale]')];
+
+  function setScale(s) {
+    cv.style.width = (320 * s) + 'px';
+    cv.style.height = (240 * s) + 'px';
+    scaleBtns.forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.scale) === s)));
+    try { localStorage.setItem('tdeck-scale', String(s)); } catch (e) {}
+  }
+  let start = 2;
+  try { start = Number(localStorage.getItem('tdeck-scale')) || 2; } catch (e) {}
+  const fit = Math.max(1, Math.floor((document.documentElement.clientWidth - 80) / 320));
+  setScale(Math.min(start, fit));
+  scaleBtns.forEach(b => b.addEventListener('click', () => setScale(Number(b.dataset.scale))));
+
+  // Sonido: los tonos RTTTL de Meshtastic con una onda cuadrada, como el parlante de la T-Deck
+  let actx = null, voices = [];
+  const unlock = () => {
+    if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; } }
+    if (actx.state === 'suspended') actx.resume();
+  };
+  window.addEventListener('pointerdown', unlock, true);
+  window.addEventListener('keydown', unlock, true);
+  const SEMI = { c: 0, 'c#': 1, d: 2, 'd#': 3, e: 4, f: 5, 'f#': 6, g: 7, 'g#': 8, a: 9, 'a#': 10, b: 11, h: 11 };
+  window.tfieldTone = rtttl => {
+    if (!actx) return;
+    voices.forEach(v => { try { v.stop(); } catch (e) {} });
+    voices = [];
+    const parts = rtttl.split(':');
+    if (parts.length < 3) return;
+    let d = 4, o = 6, bpm = 63;
+    parts[1].split(',').forEach(kv => {
+      const [k, v] = kv.trim().toLowerCase().split('=');
+      if (k === 'd') d = Number(v) || d;
+      else if (k === 'o') o = Number(v) || o;
+      else if (k === 'b') bpm = Number(v) || bpm;
+    });
+    const whole = 240 / bpm;
+    const out = actx.createGain();
+    out.gain.value = 0.05;
+    out.connect(actx.destination);
+    let t = actx.currentTime + 0.03;
+    for (const raw of parts.slice(2).join(':').split(',')) {
+      const m = raw.trim().toLowerCase().match(/^(\d+)?([a-hp]#?)(\.?)(\d)?(\.?)$/);
+      if (!m) continue;
+      let dur = whole / (m[1] ? Number(m[1]) : d);
+      if (m[3] || m[5]) dur *= 1.5;
+      if (m[2] !== 'p' && m[2] in SEMI) {
+        const osc = actx.createOscillator();
+        osc.type = 'square';
+        osc.frequency.value = 440 * Math.pow(2, (SEMI[m[2]] - 9) / 12 + ((m[4] ? Number(m[4]) : o) - 4));
+        osc.connect(out);
+        osc.start(t);
+        osc.stop(t + dur * 0.9);
+        voices.push(osc);
+      }
+      t += dur;
+      if (t - actx.currentTime > 6) break;
+    }
+  };
+  // Calibrar el táctil: como en la T-Deck, una flecha en cada esquina sobre los colores del tema
+  window.tfieldCalibrate = (fg, bg, hint) => {
+    const hex = n => '#' + (n >>> 0).toString(16).padStart(6, '0').slice(-6);
+    const ov = document.createElement('div');
+    ov.className = 'calib';
+    ov.tabIndex = 0;
+    ov.setAttribute('role', 'dialog');
+    ov.setAttribute('aria-label', hint);
+    ov.style.left = cv.offsetLeft + 'px';
+    ov.style.top = cv.offsetTop + 'px';
+    ov.style.width = cv.clientWidth + 'px';
+    ov.style.height = cv.clientHeight + 'px';
+    const corners = [[0, 0], [0, 240], [320, 0], [320, 240]]; // el orden de LovyanGFX
+    let i = 0;
+    const draw = () => {
+      const [x, y] = corners[i], sx = x ? -1 : 1, sy = y ? -1 : 1, s = 40;
+      ov.innerHTML = `<svg viewBox="0 0 320 240" aria-hidden="true"><rect width="320" height="240" fill="${hex(bg)}"/>` +
+        `<text x="160" y="124" text-anchor="middle" font-family="Atkinson Hyperlegible, system-ui, sans-serif" font-size="13" fill="${hex(fg)}">${hint}</text>` +
+        `<polygon points="${x},${y} ${x + sx * s},${y + sy * s / 2} ${x + sx * s / 2},${y + sy * s}" fill="${hex(fg)}"/></svg>`;
+    };
+    const done = msg => { ov.remove(); cv.focus(); statusEl.textContent = msg; };
+    ov.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      const r = ov.getBoundingClientRect();
+      const px = (e.clientX - r.left) * 320 / r.width, py = (e.clientY - r.top) * 240 / r.height;
+      const [x, y] = corners[i];
+      if (Math.abs(px - x) > 48 || Math.abs(py - y) > 48) return; // hay que tocar la punta
+      if (++i === corners.length) done('Táctil calibrado (simulación: en la T-Deck esto ajusta dónde cae cada toque).');
+      else draw();
+    });
+    ov.addEventListener('keydown', e => { if (e.key === 'Escape') done('Calibración cancelada.'); });
+    draw();
+    cv.parentElement.appendChild(ov);
+    ov.focus();
+    statusEl.textContent = 'Calibrando: toca la punta de cada flecha (Esc cancela).';
+  };
+  window.Module = {
+    print: () => {},
+    printErr: () => {},
+    onRuntimeInitialized() {
+      const M = window.Module;
+      statusEl.textContent = 'Lista. Toca la pantalla o usa el teclado.';
+      const pos = e => {
+        const r = cv.getBoundingClientRect();
+        return [Math.max(0, Math.min(319, Math.floor((e.clientX - r.left) * 320 / r.width))),
+                Math.max(0, Math.min(239, Math.floor((e.clientY - r.top) * 240 / r.height)))];
+      };
+      let down = false;
+      cv.addEventListener('pointerdown', e => { down = true; cv.setPointerCapture(e.pointerId); cv.focus(); const [x, y] = pos(e); M._sim_pointer(x, y, 1); });
+      cv.addEventListener('pointermove', e => { const [x, y] = pos(e); M._sim_pointer(x, y, down ? 1 : 0); });
+      const up = e => { down = false; const [x, y] = pos(e); M._sim_pointer(x, y, 0); };
+      cv.addEventListener('pointerup', up);
+      cv.addEventListener('pointercancel', up);
+
+      const named = { Tab: 9, ArrowDown: 18, ArrowUp: 17, ArrowLeft: 20, ArrowRight: 19, Enter: 13, Escape: 27, Backspace: 8, Delete: 127, Home: 2, End: 3 };
+      cv.addEventListener('keydown', e => {
+        let code = null;
+        if (e.key === 'Tab' && e.shiftKey) code = 11;
+        else if (e.key in named) code = named[e.key];
+        else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey) code = e.key.codePointAt(0);
+        if (code !== null) { e.preventDefault(); M._sim_key(code); }
+      });
+
+      const box = document.getElementById('gpxbox'), gname = document.getElementById('gpxname'), gtext = document.getElementById('gpxtext'), gmsg = document.getElementById('gpxmsg');
+      let lastFile = '';
+      setInterval(() => {
+        const f = M.UTF8ToString(M._sim_last_file());
+        if (f && f !== lastFile) {
+          lastFile = f;
+          const nl = f.indexOf('\n');
+          gname.textContent = f.slice(0, nl);
+          gtext.textContent = f.slice(nl + 1);
+          box.hidden = false;
+          gmsg.textContent = '';
+        }
+      }, 700);
+      document.getElementById('gpxcopy').addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(gtext.textContent); gmsg.textContent = 'Copiado. Pégalo en un archivo .gpx para abrirlo en QGIS.'; }
+        catch (e) { gmsg.textContent = 'No se pudo copiar; selecciona el texto a mano.'; }
+      });
+
+      let last = performance.now();
+      const frame = now => {
+        const dt = Math.min(100, Math.max(1, Math.round(now - last)));
+        last = now;
+        M._sim_tick(dt);
+        if (M._sim_dirty()) {
+          const p = M._sim_fb();
+          img.data.set(M.HEAPU8.subarray(p, p + 320 * 240 * 4));
+          ctx.putImageData(img, 0, 0);
+        }
+        requestAnimationFrame(frame);
+      };
+      requestAnimationFrame(frame);
+    },
+    onAbort(what) { statusEl.textContent = 'No se pudo iniciar el simulador: ' + what; }
+  };
+}
+</script>
+<script src="tfield_web.js"></script>
+</body>
+</html>
