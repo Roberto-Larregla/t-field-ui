@@ -2,6 +2,9 @@
 // La página llama a sim_tick() en cada cuadro y copia sim_fb() a un <canvas> de 320x240.
 #include "tfield/app.h"
 #include "demo.h"
+#include "tfield/i18n.h"
+
+#include <emscripten.h>
 
 #include <algorithm>
 #include <cstdint>
@@ -26,6 +29,24 @@ static uint32_t elapsed_ms = 0, last_minute_ms = 0, last_sec_ms = 0;
 static int sim_hour = 14, sim_min = 32;
 static double walk_e = 0, walk_n = 0;
 static std::string last_file; // último archivo "guardado" en la SD simulada
+
+// Sonido y calibración: los hace la página (WebAudio y una capa sobre la pantalla)
+EM_JS(void, js_play_tone, (const char *rtttl), {
+    if (window.tfieldTone)
+        window.tfieldTone(UTF8ToString(rtttl));
+});
+EM_JS(void, js_calibrate, (int fg, int bg, const char *hint), {
+    if (window.tfieldCalibrate)
+        window.tfieldCalibrate(fg, bg, UTF8ToString(hint));
+});
+
+// Un mensaje que llega suena como en la T-Deck, según Ajustes › Mensajes › Sonido
+static void ring_for(bool direct)
+{
+    const Settings &s = app.settings();
+    if (s.sound == SOUND_ALL || (s.sound == SOUND_DIRECT && direct))
+        js_play_tone(tones()[s.tone % tones().size()].rtttl);
+}
 
 static void flush_cb(lv_display_t *d, const lv_area_t *a, uint8_t *px)
 {
@@ -171,13 +192,14 @@ void sim_tick(uint32_t ms)
     }
     // eventos de la demo: llegan cosas de la red
     static int step = 0;
-    auto incoming = [](const char *chat, const char *from, uint32_t color, const char *text) {
+    auto incoming = [](const char *chat, const char *from, uint32_t color, const char *text, bool direct) {
         Message m;
         m.from = from;
         m.from_color = color;
         m.time = app.now_hhmm();
         m.text = text;
         app.add_message(chat, m);
+        ring_for(direct);
     };
     if (step == 0 && elapsed_ms > 25000) { // EQ2 (equipo) comparte un punto: se guarda solo
         step++;
@@ -192,12 +214,12 @@ void sim_tick(uint32_t ms)
         demo::local_to_latlon(900, 2400, w.lat, w.lon);
         w.alt = (int32_t)demo::elevation(900, 2400);
         app.receive_waypoint(w, "longfast");
-    } else if (step == 2 && elapsed_ms > 55000) { // canal público, fuera del equipo: sin sonido
+    } else if (step == 2 && elapsed_ms > 55000) { // canal público: suena con "Todos los mensajes"
         step++;
-        incoming("longfast", "Q7XA", 0x6E7B85, "\xC2\xBF" "Alguien cerca del embalse?");
-    } else if (step == 3 && elapsed_ms > 70000) { // EQ2 escribe: suena
+        incoming("longfast", "Q7XA", 0x6E7B85, "\xC2\xBF" "Alguien cerca del embalse?", false);
+    } else if (step == 3 && elapsed_ms > 70000) { // directo de EQ2: suena también con "Solo directos"
         step++;
-        incoming("eq2", "EQ2", col::PURPLE, "Bajamos por la quebrada, nos vemos en P3");
+        incoming("eq2", "EQ2", col::PURPLE, "Bajamos por la quebrada, nos vemos en P3", true);
     }
     lv_tick_inc(ms);
     lv_timer_handler();
@@ -301,6 +323,11 @@ int main()
         if (changed)
             app.set_status(demo::status(sim_hour, sim_min));
     };
+    app.on_play_tone = [](const char *rtttl) { js_play_tone(rtttl); };
+    app.on_calibrate_touch = [] {
+        auto themed = [](uint32_t hex) { return (int)(g_dark ? dark_of(hex) : hex); };
+        js_calibrate(themed(col::INK), themed(col::SURF), tr("Toca la punta de cada flecha"));
+    };
     demo::attach_files(app); // tarjeta SD en memoria (rutas, índice, respaldo)
     app.on_save_file = [](const std::string &path, const std::string &content) {
         demo::files()[path] = content;
@@ -316,6 +343,11 @@ int main()
     };
     app.init();
     demo::load(app, sim_hour, sim_min);
+    {
+        Settings s = app.settings(); // en la demo el sonido viene puesto (en la T-Deck, lo dice Meshtastic)
+        s.sound = SOUND_ALL;
+        app.set_settings(s);
+    }
     last_file.clear(); // la ruta de ejemplo escrita al arrancar no se muestra como exportada
     lv_indev_set_group(kp, app.active_group());
     return 0;

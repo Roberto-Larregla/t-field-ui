@@ -24,7 +24,9 @@ h1{font-size:clamp(26px,4vw,38px);line-height:1.05;margin:0;text-wrap:balance;te
 .lema+.sub{margin-top:12px}
 .sub{margin:6px 0 0;color:var(--ink2);text-align:center;font-size:15px}
 .device{background:var(--body);border-radius:26px;padding:18px 18px 22px;box-shadow:0 1px 0 #3a444c inset,0 18px 40px rgba(0,0,0,.28);display:flex;flex-direction:column;align-items:center;gap:12px;max-width:100%}
-.bezel{background:#06090b;border-radius:8px;padding:8px;max-width:100%}
+.bezel{background:#06090b;border-radius:8px;padding:8px;max-width:100%;position:relative}
+.calib{position:absolute;touch-action:none;cursor:crosshair;outline:none}
+.calib svg{display:block;width:100%;height:100%}
 canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges;touch-action:none;outline:none;background:#fff;max-width:100%}
 canvas:focus-visible{box-shadow:0 0 0 3px var(--accent)}
 .brand{color:#7d8b95;font-size:13px;letter-spacing:.02em}
@@ -89,7 +91,7 @@ pre{max-height:260px;overflow:auto;font-size:12px;line-height:1.4;background:lig
     <div class="gpxbar"><button type="button" id="gpxcopy">Copiar</button><span id="gpxmsg"></span></div>
     <pre id="gpxtext"></pre>
   </details>
-  <p class="note">Datos de ejemplo; en el equipo los llena el firmware de Meshtastic. Lo que llega de la red: a los 25 s EQ2 comparte un punto, a los 40 s MNT4 (fuera del equipo) comparte otro, a los 55 s alguien escribe en LongFast y a los 70 s escribe EQ2. Haz clic en la pantalla para usar el teclado.</p>
+  <p class="note">Datos de ejemplo; en el equipo los llena el firmware de Meshtastic. Lo que llega de la red: a los 25 s EQ2 comparte un punto, a los 40 s MNT4 (fuera del equipo) comparte otro, a los 55 s alguien escribe en LongFast y a los 70 s EQ2 te escribe un directo. Los mensajes suenan según Ajustes › Mensajes › Sonido, y el tono se escucha al elegirlo (el navegador deja sonar después del primer clic). Haz clic en la pantalla para usar el teclado.</p>
 </main>
 
 <script>
@@ -112,6 +114,87 @@ pre{max-height:260px;overflow:auto;font-size:12px;line-height:1.4;background:lig
   setScale(Math.min(start, fit));
   scaleBtns.forEach(b => b.addEventListener('click', () => setScale(Number(b.dataset.scale))));
 
+  // Sonido: los tonos RTTTL de Meshtastic con una onda cuadrada, como el parlante de la T-Deck
+  let actx = null, voices = [];
+  const unlock = () => {
+    if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; } }
+    if (actx.state === 'suspended') actx.resume();
+  };
+  window.addEventListener('pointerdown', unlock, true);
+  window.addEventListener('keydown', unlock, true);
+  const SEMI = { c: 0, 'c#': 1, d: 2, 'd#': 3, e: 4, f: 5, 'f#': 6, g: 7, 'g#': 8, a: 9, 'a#': 10, b: 11, h: 11 };
+  window.tfieldTone = rtttl => {
+    if (!actx) return;
+    voices.forEach(v => { try { v.stop(); } catch (e) {} });
+    voices = [];
+    const parts = rtttl.split(':');
+    if (parts.length < 3) return;
+    let d = 4, o = 6, bpm = 63;
+    parts[1].split(',').forEach(kv => {
+      const [k, v] = kv.trim().toLowerCase().split('=');
+      if (k === 'd') d = Number(v) || d;
+      else if (k === 'o') o = Number(v) || o;
+      else if (k === 'b') bpm = Number(v) || bpm;
+    });
+    const whole = 240 / bpm;
+    const out = actx.createGain();
+    out.gain.value = 0.05;
+    out.connect(actx.destination);
+    let t = actx.currentTime + 0.03;
+    for (const raw of parts.slice(2).join(':').split(',')) {
+      const m = raw.trim().toLowerCase().match(/^(\d+)?([a-hp]#?)(\.?)(\d)?(\.?)$/);
+      if (!m) continue;
+      let dur = whole / (m[1] ? Number(m[1]) : d);
+      if (m[3] || m[5]) dur *= 1.5;
+      if (m[2] !== 'p' && m[2] in SEMI) {
+        const osc = actx.createOscillator();
+        osc.type = 'square';
+        osc.frequency.value = 440 * Math.pow(2, (SEMI[m[2]] - 9) / 12 + ((m[4] ? Number(m[4]) : o) - 4));
+        osc.connect(out);
+        osc.start(t);
+        osc.stop(t + dur * 0.9);
+        voices.push(osc);
+      }
+      t += dur;
+      if (t - actx.currentTime > 6) break;
+    }
+  };
+  // Calibrar el táctil: como en la T-Deck, una flecha en cada esquina sobre los colores del tema
+  window.tfieldCalibrate = (fg, bg, hint) => {
+    const hex = n => '#' + (n >>> 0).toString(16).padStart(6, '0').slice(-6);
+    const ov = document.createElement('div');
+    ov.className = 'calib';
+    ov.tabIndex = 0;
+    ov.setAttribute('role', 'dialog');
+    ov.setAttribute('aria-label', hint);
+    ov.style.left = cv.offsetLeft + 'px';
+    ov.style.top = cv.offsetTop + 'px';
+    ov.style.width = cv.clientWidth + 'px';
+    ov.style.height = cv.clientHeight + 'px';
+    const corners = [[0, 0], [0, 240], [320, 0], [320, 240]]; // el orden de LovyanGFX
+    let i = 0;
+    const draw = () => {
+      const [x, y] = corners[i], sx = x ? -1 : 1, sy = y ? -1 : 1, s = 40;
+      ov.innerHTML = `<svg viewBox="0 0 320 240" aria-hidden="true"><rect width="320" height="240" fill="${hex(bg)}"/>` +
+        `<text x="160" y="124" text-anchor="middle" font-family="Atkinson Hyperlegible, system-ui, sans-serif" font-size="13" fill="${hex(fg)}">${hint}</text>` +
+        `<polygon points="${x},${y} ${x + sx * s},${y + sy * s / 2} ${x + sx * s / 2},${y + sy * s}" fill="${hex(fg)}"/></svg>`;
+    };
+    const done = msg => { ov.remove(); cv.focus(); statusEl.textContent = msg; };
+    ov.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      const r = ov.getBoundingClientRect();
+      const px = (e.clientX - r.left) * 320 / r.width, py = (e.clientY - r.top) * 240 / r.height;
+      const [x, y] = corners[i];
+      if (Math.abs(px - x) > 48 || Math.abs(py - y) > 48) return; // hay que tocar la punta
+      if (++i === corners.length) done('Táctil calibrado (simulación: en la T-Deck esto ajusta dónde cae cada toque).');
+      else draw();
+    });
+    ov.addEventListener('keydown', e => { if (e.key === 'Escape') done('Calibración cancelada.'); });
+    draw();
+    cv.parentElement.appendChild(ov);
+    ov.focus();
+    statusEl.textContent = 'Calibrando: toca la punta de cada flecha (Esc cancela).';
+  };
   window.Module = {
     print: () => {},
     printErr: () => {},
