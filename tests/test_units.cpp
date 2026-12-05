@@ -230,10 +230,22 @@ TEST(ajustes_texto)
     s.preset = 3;
     s.hops = 5;
     s.pos_smart_m = 150;
-    s.modes[1] = ModeValues{60, 0, true, 2, 1800, false, 5};
+    s.modes[1] = ModeValues{60, 0, true, 2, 1800, false, 5, 7200};
+    s.bat_every_s = 3600;
+    s.sound = SOUND_DIRECT;
+    s.tone = 3;
     Settings r = settings_from_text(settings_to_text(s));
     CHECK(r.modes[1] == s.modes[1]);
     CHECK(r.modes[0] == DEFAULT_MODES[0]);
+    CHECK_EQ(r.bat_every_s, 3600);
+    CHECK_EQ(r.sound, SOUND_DIRECT);
+    CHECK_EQ(r.tone, 3);
+    // un modo guardado antes de la batería: el resto se lee y la batería es la de fábrica
+    Settings old = settings_from_text("mode1=60,0,1,2,1800,0,5\n");
+    CHECK_EQ(old.modes[1].pos_every_s, 1800);
+    CHECK_EQ(old.modes[1].bat_every_s, DEFAULT_MODES[1].bat_every_s);
+    // Meshtastic no la envía más seguido que cada 30 min: menos no se acepta
+    CHECK_EQ(settings_from_text("bat_every_s=60\n").bat_every_s, Settings{}.bat_every_s);
     // un modo mal escrito queda con sus valores de fábrica
     Settings bad = settings_from_text("mode2=20,30,0,7,300,1,10\nmode3=1,2,3\n");
     CHECK(bad.modes[2] == DEFAULT_MODES[2]);

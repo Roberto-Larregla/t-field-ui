@@ -59,7 +59,7 @@ static bool mode_matches(const ModeValues &m, const Settings &s)
 {
     return s.brightness == m.brightness && s.screen_off_s == m.screen_off_s && s.kbd_light == m.kbd_light &&
            (m.theme < 0 || s.theme == m.theme) && s.pos_smart == m.pos_smart && s.pos_every_s == m.pos_every_s &&
-           s.track_every_s == m.track_every_s;
+           s.track_every_s == m.track_every_s && s.bat_every_s == m.bat_every_s;
 }
 
 static void mode_apply(const ModeValues &m, Settings &s)
@@ -72,6 +72,7 @@ static void mode_apply(const ModeValues &m, Settings &s)
     s.pos_smart = m.pos_smart;
     s.pos_every_s = m.pos_every_s;
     s.track_every_s = m.track_every_s;
+    s.bat_every_s = m.bat_every_s;
 }
 
 static int mode_in_use(const Settings &s)
@@ -997,7 +998,10 @@ void SettingsScreen::sec_gps()
     t.text = [this] { return secs_text(ST.track_every_s); };
     t.step = [this](int d, bool w) { EDIT(s.track_every_s = pick<uint8_t>({5, 10, 30, 60}, s.track_every_s, d, w)); };
     t.enabled = gps_on;
-    add(NOTE, tr("Tu posici\xC3\xB3n viaja con la precisi\xC3\xB3n completa a tu equipo. Enviarla m\xC3\xA1s seguido ocupa m\xC3\xA1s la red."));
+    Row &bt = add(CHOICE, tr("Enviar mi bater\xC3\xAD" "a cada"), "");
+    bt.text = [this] { return secs_text(ST.bat_every_s); };
+    bt.step = [this](int d, bool w) { EDIT(s.bat_every_s = pick<uint16_t>({1800, 3600, 7200}, s.bat_every_s, d, w)); };
+    add(NOTE, tr("Tu posici\xC3\xB3n viaja exacta por el canal del equipo, a quienes se unieron. Enviarla m\xC3\xA1s seguido ocupa m\xC3\xA1s la red."));
 }
 
 void SettingsScreen::sec_messages()
@@ -1008,6 +1012,26 @@ void SettingsScreen::sec_messages()
         EDIT(s.team_first = x);
         return true;
     };
+    if (app_->on_play_tone) { // solo un equipo con parlante
+        Row &sd = add(CHOICE, tr("Sonido"), "");
+        sd.text = [this] {
+            static const char *n[] = {"Todos los mensajes", "Solo directos", "Sin sonido"};
+            return std::string(tr(n[ST.sound % 3]));
+        };
+        sd.step = [this](int d, bool w) { EDIT(s.sound = (uint8_t)pick<int>({SOUND_ALL, SOUND_DIRECT, SOUND_NONE}, s.sound, d, w)); };
+        Row &tn = add(CHOICE, tr("Tono"), "");
+        tn.text = [this] { return std::string(tr(tones()[ST.tone % tones().size()].name)); };
+        tn.step = [this](int d, bool w) {
+            std::vector<int> all;
+            for (size_t k = 0; k < tones().size(); k++)
+                all.push_back((int)k);
+            int before = ST.tone;
+            EDIT(s.tone = (uint8_t)pick<int>(all, s.tone, d, w));
+            if (ST.tone != before && app_->on_play_tone) // se escucha al elegirlo
+                app_->on_play_tone(tones()[ST.tone].rtttl);
+        };
+        tn.enabled = [this] { return ST.sound != SOUND_NONE; };
+    }
     Row &q = add(ACTION, tr("Respuestas r\xC3\xA1pidas"), "");
     q.text = [] { return std::string(tr("Editar")); };
     q.act = [this] { app_->show(ScreenId::QuickReplies); };
@@ -1078,6 +1102,9 @@ void SettingsScreen::sec_mode(int i)
     Row &t = add(CHOICE, tr("Grabar la ruta cada"), "");
     t.text = [this, i] { return secs_text(MV.track_every_s); };
     t.step = [edit](int d, bool w) { edit([&](ModeValues &m) { m.track_every_s = pick<uint8_t>({5, 10, 30, 60}, m.track_every_s, d, w); }); };
+    Row &bt = add(CHOICE, tr("Enviar mi bater\xC3\xAD" "a cada"), "");
+    bt.text = [this, i] { return secs_text(MV.bat_every_s); };
+    bt.step = [edit](int d, bool w) { edit([&](ModeValues &m) { m.bat_every_s = pick<uint16_t>({1800, 3600, 7200}, m.bat_every_s, d, w); }); };
     Row &u = add(ACTION, tr("Usar este modo"), "");
     u.detail = [this, i] {
         return std::string(mode_matches(MV, app_->settings()) ? tr("En uso: cada cambio se aplica de inmediato")

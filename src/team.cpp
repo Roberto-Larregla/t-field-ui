@@ -708,6 +708,22 @@ void TeamScreen::refresh_detail()
     if (status_num_ == detail_num_ && !status_text_.empty()) {
         set_text(d_status_, status_text_);
         set_color(d_status_, status_color_);
+    } else if (n->in_team && !n->relay) {
+        // la posición exacta viaja por el canal del equipo: si este compañero está en él
+        const Settings &st = app_->settings();
+        const ChannelMember *m = st.member(n->num);
+        const char *txt;
+        uint32_t color = col::INK2;
+        if (st.channel.on && m && m->state == ChannelMember::Joined)
+            txt = "En el canal del equipo: posici\xC3\xB3n exacta", color = col::GREEN;
+        else if (st.channel.on && m && m->state == ChannelMember::Invited)
+            txt = "Invitado al canal del equipo: falta que se una";
+        else if (!n->has_pki)
+            txt = "Sin su clave todav\xC3\xAD" "a: se le invita al anunciarse";
+        else
+            txt = "Fuera del canal del equipo: sin posici\xC3\xB3n exacta";
+        set_text(d_status_, tr(txt));
+        set_color(d_status_, color);
     } else {
         set_text(d_status_, "");
     }

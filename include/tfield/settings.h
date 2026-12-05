@@ -45,21 +45,32 @@ struct ModeValues {
     uint16_t pos_every_s;
     bool pos_smart;
     uint8_t track_every_s;
+    uint16_t bat_every_s;   // batería (y voltaje) a la red
     bool operator==(const ModeValues &o) const
     {
         return brightness == o.brightness && screen_off_s == o.screen_off_s && kbd_light == o.kbd_light &&
                theme == o.theme && pos_every_s == o.pos_every_s && pos_smart == o.pos_smart &&
-               track_every_s == o.track_every_s;
+               track_every_s == o.track_every_s && bat_every_s == o.bat_every_s;
     }
     bool operator!=(const ModeValues &o) const { return !(*this == o); }
 };
 constexpr int MODE_COUNT = 4;
 inline const std::array<ModeValues, MODE_COUNT> DEFAULT_MODES = {{
-    {80, 60, true, 0, 120, true, 10},     // Terreno: tema claro
-    {40, 30, false, -1, 900, true, 30},   // Ahorro
-    {20, 30, false, 1, 300, true, 10},    // Noche: tema oscuro
-    {60, 300, true, -1, 1800, false, 60}, // Campamento: sin "antes si me muevo"
+    {80, 60, true, 0, 120, true, 10, 1800},     // Terreno: tema claro
+    {40, 30, false, -1, 900, true, 30, 3600},   // Ahorro
+    {20, 30, false, 1, 300, true, 10, 1800},    // Noche: tema oscuro
+    {60, 300, true, -1, 1800, false, 60, 3600}, // Campamento: sin "antes si me muevo"
 }};
+// Batería a la red: Meshtastic no la envía más seguido que cada 30 min en un canal público
+constexpr uint16_t BAT_EVERY_MIN_S = 1800;
+
+// Sonido de los mensajes (el tono suena con el parlante de la T-Deck)
+enum : uint8_t { SOUND_ALL = 0, SOUND_DIRECT = 1, SOUND_NONE = 2 };
+struct Tone {
+    const char *name; // se traduce al mostrarlo
+    const char *rtttl;
+};
+const std::vector<Tone> &tones();
 
 struct Settings {
     // Pantalla y teclado
@@ -75,10 +86,13 @@ struct Settings {
     bool pos_smart = true;      // enviar antes si me muevo
     uint16_t pos_smart_m = 100; // al moverme, enviar cada tantos metros (Meshtastic: 100 m si no se fija)
     uint8_t track_every_s = 10; // punto de ruta al grabar
+    uint16_t bat_every_s = 1800; // batería a la red (también la cambian los modos)
     // Modos (Ajustes): sus valores, cambiables
     std::array<ModeValues, MODE_COUNT> modes = DEFAULT_MODES;
     // Mensajes
     bool team_first = true;
+    uint8_t sound = SOUND_NONE; // SOUND_*: el firmware dice cómo está (Meshtastic viene sin sonido)
+    uint8_t tone = 0;           // índice en tones()
     // Mapa y puntos
     bool map_team_only = false;
     // Nombres en el mapa (el mapa va limpio: el nombre de algo se ve al elegirlo). Por tipo

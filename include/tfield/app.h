@@ -349,6 +349,9 @@ class App {
     // Calibrar la pantalla táctil (como en Meshtastic: tocar la punta de una flecha en cada
     // esquina). Sin este gancho (un equipo sin táctil, el simulador) Ajustes no muestra la opción.
     std::function<void()> on_calibrate_touch;
+    // Tocar un tono (RTTTL) para escucharlo al elegirlo. Sin este gancho (sin parlante, el
+    // simulador) Ajustes no muestra el sonido.
+    std::function<void(const char *rtttl)> on_play_tone;
     // Bytes aleatorios para claves (en la T-Deck: esp_fill_random)
     std::function<void(uint8_t *buf, size_t n)> random_bytes;
 
@@ -406,6 +409,11 @@ class App {
     void channel_joined(uint32_t num);  // el firmware recibió "me uní"
     void receive_channel_invite(uint32_t from, const std::string &name, const ChannelKey &key);
     bool accept_invite(uint32_t invite_id);
+    // Agregar a alguien al equipo también comparte la posición exacta: el canal privado del
+    // equipo (se crea si falta) y la invitación a ese nodo; si ya nos invitó, nos unimos al suyo
+    void team_channel_for(uint32_t num);
+    // Invita a quienes del equipo aún no fueron invitados y ya tienen clave (llega con su anuncio)
+    int invite_new_members();
     // Mi equipo, sin repetidores (personas)
     std::vector<const TeamNode *> team_people() const;
 
@@ -578,6 +586,9 @@ class App {
         ChannelKey key;
     };
     std::map<uint32_t, Invite> invites_;
+    // el canal del equipo lo creó "Agregar a equipo" en esta sesión y nadie se ha unido: si nos
+    // llega a la vez la invitación del otro, se decide cuál queda (ver receive_channel_invite)
+    bool auto_channel_ = false;
     uint32_t next_invite_ = 1;
     std::vector<uint32_t> pos_wait_; // pedidos de posición a todo el equipo
     size_t pos_total_ = 0;

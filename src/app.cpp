@@ -264,6 +264,7 @@ void App::set_team(const std::vector<TeamNode> &team)
     }
     if (current_ == ScreenId::Settings)
         settings_screen.refresh();
+    invite_new_members(); // la clave de alguien del equipo pudo llegar recién
 }
 
 void App::set_in_team(uint32_t num, bool in)
@@ -285,6 +286,58 @@ void App::set_in_team(uint32_t num, bool in)
                 ids.push_back(n.num);
         on_team_changed(ids);
     }
+    if (in)
+        team_channel_for(num);
+}
+
+void App::team_channel_for(uint32_t num)
+{
+    const TeamNode *n = nullptr;
+    for (auto &t : team_)
+        if (t.num == num)
+            n = &t;
+    if (n && n->relay)
+        return; // un repetidor no lleva a nadie detrás
+    // ya nos invitó a su canal: nos unimos a ese (así los dos quedan en el mismo)
+    for (auto &kv : invites_)
+        if (kv.second.from == num) {
+            accept_invite(kv.first);
+            return;
+        }
+    const ChannelMember *m = settings_.member(num);
+    if (settings_.channel.on && m && m->state == ChannelMember::Joined)
+        return;
+    if (!settings_.channel.on) {
+        create_channel();
+        auto_channel_ = true;
+    }
+    invite_new_members();
+}
+
+int App::invite_new_members()
+{
+    if (!settings_.channel.on || !on_channel_invite)
+        return 0;
+    Settings s = settings_;
+    int n = 0;
+    for (auto *p : team_people()) {
+        ChannelMember *m = s.member(p->num);
+        if (!p->has_pki || (m && m->state != ChannelMember::None)) // sin clave, todavía no se puede
+            continue;
+        if (!m) {
+            s.members.push_back(ChannelMember{p->num});
+            m = &s.members.back();
+        }
+        m->state = ChannelMember::Invited;
+        m->epoch = status_.epoch;
+        on_channel_invite(p->num, s.channel.name, s.channel.key);
+        n++;
+    }
+    if (n) {
+        update_settings(s);
+        team_screen.set_nodes(team_);
+    }
+    return n;
 }
 
 void App::show_node(uint32_t num) { go(View{ScreenId::Team, num, ""}, false); }
@@ -2031,6 +2084,7 @@ void App::rename_channel(const std::string &raw)
 
 void App::rekey_channel()
 {
+    auto_channel_ = false;
     if (!settings_.channel.on)
         return;
     Settings s = settings_;
@@ -2045,6 +2099,7 @@ void App::rekey_channel()
 
 void App::remove_channel()
 {
+    auto_channel_ = false;
     if (!settings_.channel.on)
         return;
     Settings s = settings_;
@@ -2112,13 +2167,33 @@ void App::channel_joined(uint32_t num)
     m->state = ChannelMember::Joined;
     m->epoch = status_.epoch;
     update_settings(s);
+    auto_channel_ = false;
+    team_screen.set_nodes(team_); // su ficha dice que ya está en el canal
+    // si ese nodo también nos había invitado a su canal, ya no hace falta: está en el nuestro
+    bool changed = false;
+    for (auto it = invites_.begin(); it != invites_.end();) {
+        if (it->second.from != num) {
+            ++it;
+            continue;
+        }
+        for (auto &kv : messages_)
+            for (auto &msg : kv.second)
+                if (msg.invite_id == it->first) {
+                    msg.invite_id = 0;
+                    msg.text += tr(" \xC2\xB7 ya est\xC3\xA1 en tu canal");
+                    msg_rev_[kv.first]++;
+                    changed = true;
+                }
+        it = invites_.erase(it);
+    }
+    if (changed)
+        messages_screen.refresh_conversation();
 }
 
 void App::receive_channel_invite(uint32_t from, const std::string &name, const ChannelKey &key)
 {
     bool same = settings_.channel.on && settings_.channel.key == key && settings_.channel.name == name;
     uint32_t id = next_invite_++;
-    invites_[id] = Invite{from, name, key};
     std::string chat = direct_chat_id(from, true);
     Message m;
     m.from = node_name(team_, from);
@@ -2127,12 +2202,29 @@ void App::receive_channel_invite(uint32_t from, const std::string &name, const C
             m.from_color = n.color;
     m.time = now_hhmm();
     m.text = tr("Te invita al canal privado \xC2\xAB") + name + "\xC2\xBB";
+    const ChannelMember *fm = settings_.member(from);
+    bool joined_here = settings_.channel.on && fm && fm->state == ChannelMember::Joined;
     if (same)
         m.text += tr(" \xC2\xB7 ya est\xC3\xA1s unido");
+    else if (joined_here) { // se cruzaron las invitaciones: ya está en el nuestro
+        m.text += tr(" \xC2\xB7 ya est\xC3\xA1 en tu canal");
+        same = true;
+    }
     else if (settings_.channel.on)
         m.text += tr(" (reemplaza a \xC2\xAB") + settings_.channel.name + "\xC2\xBB)";
     m.invite_id = same ? 0 : id;
+    if (!same)
+        invites_[id] = Invite{from, name, key};
     add_message(chat, m);
+    // de alguien de mi equipo y sin canal propio con gente: nos unimos sin preguntar (agregarlo al
+    // equipo ya fue decidir compartir con él). Si los dos crearon un canal a la vez, se queda el
+    // del número de nodo menor, para que terminen en el mismo.
+    if (same)
+        return;
+    bool from_team = std::find(settings_.team.begin(), settings_.team.end(), from) != settings_.team.end();
+    uint32_t me = status_.node_id.size() > 1 ? (uint32_t)std::strtoul(status_.node_id.c_str() + 1, nullptr, 16) : 0;
+    if (from_team && (!settings_.channel.on || (auto_channel_ && me && from < me)))
+        accept_invite(id);
 }
 
 bool App::accept_invite(uint32_t invite_id)
@@ -2142,6 +2234,7 @@ bool App::accept_invite(uint32_t invite_id)
         return false;
     Invite inv = it->second;
     invites_.erase(it);
+    auto_channel_ = false; // ahora es el canal de otro, con alguien adentro
     Settings s = settings_;
     if (s.channel.on && s.channel.name != inv.name) { // reemplaza el canal anterior
         std::string old = s.channel.chat_id;

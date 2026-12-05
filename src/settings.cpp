@@ -24,6 +24,24 @@ const ChannelMember *Settings::member(uint32_t num) const
     return nullptr;
 }
 
+// Tonos para los mensajes (RTTTL, el formato de Meshtastic), cortos: se escuchan al elegirlos.
+// El primero es el de Meshtastic, con su texto exacto, para reconocerlo.
+const std::vector<Tone> &tones()
+{
+    static const std::vector<Tone> t = {
+        {"Meshtastic", "24:d=32,o=5,b=565:f6,p,f6,4p,p,f6,p,f6,2p,p,b6,p,b6,p,b6,p,b6,p,b,p,b,p,b,p,b,p,b,p,b,p,b,p,b,1p.,2p.,p,"},
+        {"Nota", "Note:d=16,o=5,b=120:g6,32p,g5"},
+        {"Gota", "Bulp:d=16,o=4,b=225:c,e,g,c5"},
+        {"Toc toc", "Tock:d=16,o=4,b=140:c,p,c,p"},
+        {"Campanas", "Peal:d=16,o=5,b=200:g,c5,e5,g5,c5,e5,g5"},
+        {"Aviso", "TextAlert:d=16,o=7,b=225:e6,p,g6,p,e,p,c,p,d,p,2g"},
+        {"Busca", "Pager1:d=16,o=5,b=200:d6,8p,d6,8p,f6,32p,d6"},
+        {"Sat\xC3\xA9lite", "Satellit:d=8,o=6,b=112:g,e,16f,16e,d,c,g,c7,c"},
+        {"Doble timbre", "DoubleRing:d=16,o=5,b=200:c6,f6,c7,c6,f6,c7,c6,f6,c7,8p,c,f,c6,c,f,c6,c,f,c6"},
+    };
+    return t;
+}
+
 const std::vector<Option> &time_zones()
 {
     // POSIX (Meshtastic: device.tzdef). Se guardan por código: el orden se puede cambiar.
@@ -179,14 +197,17 @@ std::string settings_to_text(const Settings &s)
     put("pos_smart", s.pos_smart);
     put("pos_smart_m", s.pos_smart_m);
     put("track_every_s", s.track_every_s);
-    for (int i = 0; i < MODE_COUNT; i++) { // modeN=brillo,pantalla,teclado,tema,posición,antes,ruta
+    put("bat_every_s", s.bat_every_s);
+    for (int i = 0; i < MODE_COUNT; i++) { // modeN=brillo,pantalla,teclado,tema,posición,antes,ruta,batería
         const ModeValues &m = s.modes[i];
         char buf[64];
-        std::snprintf(buf, sizeof(buf), "%d,%d,%d,%d,%d,%d,%d", m.brightness, m.screen_off_s, m.kbd_light, m.theme,
-                      m.pos_every_s, m.pos_smart, m.track_every_s);
+        std::snprintf(buf, sizeof(buf), "%d,%d,%d,%d,%d,%d,%d,%d", m.brightness, m.screen_off_s, m.kbd_light, m.theme,
+                      m.pos_every_s, m.pos_smart, m.track_every_s, m.bat_every_s);
         puts(("mode" + std::to_string(i)).c_str(), buf);
     }
     put("team_first", s.team_first);
+    put("sound", s.sound);
+    put("tone", s.tone);
     put("map_team_only", s.map_team_only);
     put("pts_team", (int)s.pts_team);
     put("pts_others", (int)s.pts_others);
@@ -293,15 +314,20 @@ Settings settings_from_text(const std::string &text)
         else if (k == "pos_smart") flag(s.pos_smart);
         else if (k == "pos_smart_m") u16(s.pos_smart_m, 10, 2000);
         else if (k == "track_every_s") u8(s.track_every_s, 1, 255);
+        else if (k == "bat_every_s") u16(s.bat_every_s, BAT_EVERY_MIN_S, 43200);
         else if (k.size() == 5 && k.compare(0, 4, "mode") == 0 && k[4] >= '0' && k[4] < '0' + MODE_COUNT) {
-            long b, o, kb, th, p, sm, t;
+            int i = k[4] - '0';
+            long b, o, kb, th, p, sm, t, bt = DEFAULT_MODES[i].bat_every_s; // sin batería: un archivo de antes
             char tail = 0;
-            if (std::sscanf(v.c_str(), "%ld,%ld,%ld,%ld,%ld,%ld,%ld%c", &b, &o, &kb, &th, &p, &sm, &t, &tail) == 7 &&
-                b >= 10 && b <= 100 && o >= 0 && o <= 3600 && kb >= 0 && kb <= 1 && th >= -1 && th <= 2 && p >= 30 &&
-                p <= 43200 && sm >= 0 && sm <= 1 && t >= 1 && t <= 255)
-                s.modes[k[4] - '0'] = ModeValues{(uint8_t)b, (uint16_t)o, kb != 0, (int8_t)th, (uint16_t)p, sm != 0, (uint8_t)t};
+            int n = std::sscanf(v.c_str(), "%ld,%ld,%ld,%ld,%ld,%ld,%ld,%ld%c", &b, &o, &kb, &th, &p, &sm, &t, &bt, &tail);
+            if ((n == 7 || n == 8) && b >= 10 && b <= 100 && o >= 0 && o <= 3600 && kb >= 0 && kb <= 1 && th >= -1 &&
+                th <= 2 && p >= 30 && p <= 43200 && sm >= 0 && sm <= 1 && t >= 1 && t <= 255 && bt >= BAT_EVERY_MIN_S &&
+                bt <= 43200)
+                s.modes[i] = ModeValues{(uint8_t)b, (uint16_t)o, kb != 0, (int8_t)th, (uint16_t)p, sm != 0, (uint8_t)t, (uint16_t)bt};
         }
         else if (k == "team_first") flag(s.team_first);
+        else if (k == "sound") u8(s.sound, 0, 2);
+        else if (k == "tone") u8(s.tone, 0, (long)tones().size() - 1);
         else if (k == "map_team_only") flag(s.map_team_only);
         else if (k == "pts_team") policy(s.pts_team);
         else if (k == "pts_others") policy(s.pts_others);
