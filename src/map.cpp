@@ -360,7 +360,7 @@ void MapScreen::create(App *app)
         },
         LV_EVENT_CLICKED, this);
     panel_list_ = box(panel_, 0, 21, SCREEN_W, 121, col::SURF);
-    lv_obj_add_flag(panel_list_, LV_OBJ_FLAG_SCROLLABLE);
+    scroll_area(panel_list_);
     lv_obj_set_flex_flow(panel_list_, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_scrollbar_mode(panel_list_, LV_SCROLLBAR_MODE_ACTIVE);
     show(panel_, false);
@@ -2617,7 +2617,7 @@ void MapScreen::build_share()
     lv_obj_set_pos(hint, 6, 26);
     share_list_ = box(share_, 0, 42, SCREEN_W, SCREEN_H - HEAD_H - 42 - 38, col::SURF);
     border(share_list_, col::LINE2, 1, (lv_border_side_t)(LV_BORDER_SIDE_TOP | LV_BORDER_SIDE_BOTTOM));
-    lv_obj_add_flag(share_list_, LV_OBJ_FLAG_SCROLLABLE);
+    scroll_area(share_list_);
     lv_obj_set_flex_flow(share_list_, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_scrollbar_mode(share_list_, LV_SCROLLBAR_MODE_ACTIVE);
 

@@ -126,6 +126,23 @@ void hold(int32_t x, int32_t y, uint32_t ms)
     tick(80);
 }
 
+void drag(int32_t x, int32_t y, int32_t dx, int32_t dy)
+{
+    ptr_x = x;
+    ptr_y = y;
+    ptr_down = false;
+    tick(40);
+    ptr_down = true;
+    tick(40);
+    for (int i = 1; i <= 10; i++) { // el dedo se desliza en 200 ms
+        ptr_x = x + dx * i / 10;
+        ptr_y = y + dy * i / 10;
+        tick(20);
+    }
+    ptr_down = false;
+    tick(600); // y la inercia termina
+}
+
 void key(uint32_t k)
 {
     if (app && app->handle_key(k)) {

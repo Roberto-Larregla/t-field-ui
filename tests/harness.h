@@ -73,6 +73,7 @@ struct Reg {
 void tick(uint32_t ms);
 void tap(int32_t x, int32_t y);
 void hold(int32_t x, int32_t y, uint32_t ms);
+void drag(int32_t x, int32_t y, int32_t dx, int32_t dy); // deslizar el dedo desde (x, y)
 void key(uint32_t k);           // pasa por App::handle_key, igual que el teclado de la T-Deck
 void type(const std::string &utf8);
 // Texto visible en la pantalla activa o en la capa superior (SOS)

@@ -1582,6 +1582,10 @@ bool App::handle_key(uint32_t key)
     bool multiline = typing && !lv_textarea_get_one_line(focused); // en una línea, ↑/↓ salen del cuadro
     // sobre el mapa, en "modo mover" (o con la regla), las flechas y la bola mueven el mapa
     bool on_map = current_ == ScreenId::Map && focused == map_screen.view && map_screen.pan_mode();
+    // en Mensajes, ↑/↓ también recorren la conversación (los mensajes anteriores)
+    if ((key == LV_KEY_UP || key == LV_KEY_DOWN) && current_ == ScreenId::Messages && !multiline &&
+        active_group() == messages_screen.group && messages_screen.step_vertical(key == LV_KEY_UP ? -1 : 1))
+        return true;
     // ↑/↓ recorren los elementos, salvo sobre el mapa (lo desplazan) o al escribir
     if ((key == LV_KEY_UP || key == LV_KEY_DOWN) && !on_map && !multiline) {
         if (key == LV_KEY_UP)

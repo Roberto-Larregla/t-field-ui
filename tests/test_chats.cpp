@@ -274,6 +274,11 @@ APP_TEST(estado_del_mensaje_enviado)
     th::tick(30);
     CHECK(th::visible_text("Sin confirmar"));
     CHECK_EQ(count_images(lv_screen_active(), &tfield_picto_checks), delivered);
+    // el otro equipo no pudo descifrarlo (claves): también en palabras, con su motivo
+    app->set_message_status(id, "Error de clave");
+    th::tick(30);
+    CHECK(th::visible_text("Error de clave"));
+    CHECK(!th::visible_text("Sin confirmar"));
 }
 
 // Separadores de día, mensajes seguidos y marcas: en un canal, solo ✓
@@ -461,4 +466,86 @@ APP_TEST(chat_vacio_con_pantalla_vacia)
     th::tick(50);
     CHECK(!th::visible_text("Sin mensajes todav\xC3\xAD" "a"));
     CHECK(th::visible_text("primer mensaje"));
+}
+
+// Un chat largo, con un punto compartido al medio (su botón «Ver en el mapa»)
+static lv_obj_t *long_chat(const char *chat, int n, int wp_at)
+{
+    for (int i = 0; i < n; i++) {
+        Message m;
+        m.from = "EQ2";
+        m.time = "10:00";
+        m.text = "mensaje " + std::to_string(i);
+        if (i == wp_at)
+            m.waypoint_id = 77;
+        app->add_message(chat, m);
+    }
+    app->open_chat(chat);
+    app->show(ScreenId::Messages);
+    th::tick(50);
+    return app->messages_screen.conversation();
+}
+
+// Con el dedo: la conversación se desliza aunque se toque el texto de una burbuja (no un botón)
+APP_TEST(chat_se_desliza_con_el_dedo)
+{
+    lv_obj_t *conv = long_chat("eq2", 30, -1);
+    int32_t bottom = lv_obj_get_scroll_y(conv);
+    CHECK(bottom > 0); // abre en lo último
+    CHECK_EQ(lv_obj_get_scroll_bottom(conv), 0);
+    lv_obj_t *before = th::focused();
+    th::drag(160, 90, 0, 60); // el dedo baja: se ven los anteriores
+    CHECK(lv_obj_get_scroll_y(conv) < bottom - 30);
+    CHECK(th::focused() == before); // tocar la conversación no le quita el foco al cuadro de texto
+    th::drag(160, 150, 0, -100);
+    CHECK(lv_obj_get_scroll_y(conv) > bottom - 30);
+}
+
+// Con la bola: desde el cuadro de texto, ↑ recorre la conversación de a 2/3 de la vista (no salta
+// al principio), se detiene en el botón de un punto compartido, sigue hasta «Mensajes anteriores»
+// y ↓ vuelve hasta el cuadro de texto
+APP_TEST(chat_se_recorre_con_la_bola)
+{
+    lv_obj_t *conv = long_chat("eq2", 30, 22);
+    lv_group_t *g = app->messages_screen.group;
+    app->messages_screen.focus_input();
+    lv_obj_t *input = th::focused();
+    int32_t h = lv_obj_get_height(conv), y0 = lv_obj_get_scroll_y(conv);
+    th::ball(LV_KEY_UP);
+    CHECK(th::focused() == conv);
+    CHECK(lv_obj_get_scroll_y(conv) < y0);
+    CHECK(lv_obj_get_scroll_y(conv) >= y0 - h); // un paso, no un salto
+    lv_obj_t *wp = find_text(g, "Ver en el mapa");
+    CHECK(wp != nullptr);
+    bool met_wp = false, met_more = false;
+    for (int i = 0; i < 40 && !met_more; i++) {
+        th::ball(LV_KEY_UP);
+        met_wp |= th::focused() == wp;
+        met_more |= th::focused() && th::focused() == app->messages_screen.more_button();
+    }
+    CHECK(met_wp);
+    CHECK(met_more);
+    CHECK_EQ(lv_obj_get_scroll_y(conv), 0);
+    // y de vuelta abajo, pasando otra vez por el botón
+    met_wp = false;
+    bool back = false;
+    for (int i = 0; i < 40 && !back; i++) {
+        th::ball(LV_KEY_DOWN);
+        met_wp |= th::focused() == wp;
+        back = th::focused() == input;
+    }
+    CHECK(met_wp);
+    CHECK(back);
+    CHECK_EQ(lv_obj_get_scroll_bottom(conv), 0);
+}
+
+// Un chat que cabe entero: ↑ desde el cuadro de texto pasa directo a Borrar
+APP_TEST(chat_corto_sin_parada_en_la_conversacion)
+{
+    lv_obj_t *conv = long_chat("nuevo", 1, -1);
+    CHECK(lv_obj_get_scroll_top(conv) <= 0 && lv_obj_get_scroll_bottom(conv) <= 0);
+    app->messages_screen.focus_input();
+    th::ball(LV_KEY_UP);
+    CHECK(th::focused() != conv);
+    CHECK(find_text(app->messages_screen.group, "Borrar") == th::focused());
 }

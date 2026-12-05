@@ -307,7 +307,7 @@ void SettingsScreen::create(App *app)
     }
 
     page_ = box(screen, 0, HEAD_H, SCREEN_W, BODY_H, col::SURF);
-    lv_obj_add_flag(page_, LV_OBJ_FLAG_SCROLLABLE);
+    scroll_area(page_);
     lv_obj_set_flex_flow(page_, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_scrollbar_mode(page_, LV_SCROLLBAR_MODE_ACTIVE);
     show(page_, false);
@@ -808,6 +808,11 @@ void SettingsScreen::sec_screen()
     Row &lg = add(CHOICE, tr("Idioma"), "");
     lg.text = [this] { return std::string(ST.lang ? "English" : "Espa\xC3\xB1ol"); };
     lg.step = [this](int d, bool w) { EDIT(s.lang = (uint8_t)pick<int>({0, 1}, s.lang, d, w)); };
+    if (app_->on_calibrate_touch) { // solo donde se puede (no se muestra lo que no funciona)
+        Row &t = add(ACTION, tr("Pantalla t\xC3\xA1" "ctil"), "");
+        t.text = [] { return std::string(tr("Calibrar")); };
+        t.act = [this] { app_->on_calibrate_touch(); };
+    }
     add(NOTE, tr("Brillo bajo y apagado r\xC3\xA1pido son lo que m\xC3\xA1s alarga la bater\xC3\xAD" "a. La radio y el GPS gastan mucho menos que la pantalla encendida."));
 }
 

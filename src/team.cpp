@@ -185,7 +185,7 @@ void TeamScreen::create(App *app)
 
     // --- Fichas, de a dos; se desliza hacia abajo
     list_ = box(screen, 0, GRID_Y, SCREEN_W, SCREEN_H - GRID_Y, col::BG);
-    lv_obj_add_flag(list_, LV_OBJ_FLAG_SCROLLABLE);
+    scroll_area(list_);
     lv_obj_set_scroll_dir(list_, LV_DIR_VER);
     lv_obj_set_flex_flow(list_, LV_FLEX_FLOW_ROW_WRAP);
     lv_obj_set_style_pad_all(list_, TILE_GAP, 0);

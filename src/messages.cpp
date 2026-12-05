@@ -135,7 +135,8 @@ void MessagesScreen::create(App *app)
         LV_EVENT_DEFOCUSED, this);
 
     conv_ = box(screen, 0, CONV_Y, CONV_W, QUICK_Y - CONV_Y, col::SURF);
-    lv_obj_add_flag(conv_, LV_OBJ_FLAG_SCROLLABLE);
+    scroll_area(conv_);
+    focus_style(conv_); // con la bola, la conversación es una parada: ↑ ↓ la recorren
     lv_obj_set_scrollbar_mode(conv_, LV_SCROLLBAR_MODE_ACTIVE);
     lv_obj_set_flex_flow(conv_, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_style_pad_all(conv_, 5, 0);
@@ -212,7 +213,8 @@ void MessagesScreen::create(App *app)
     update_counter();
 }
 
-// Orden de foco: Esc → pestañas → Borrar → conversación → texto → Enviar → lápiz → respuestas
+// Orden de foco: pestañas → Borrar → Mensajes anteriores → conversación (y sus botones) → texto →
+// Enviar → lápiz → respuestas
 void MessagesScreen::disarm_delete()
 {
     if (!del_armed_)
@@ -234,6 +236,8 @@ void MessagesScreen::rebuild_focus()
         objs.push_back(del_btn_);
     if (more_btn_)
         objs.push_back(more_btn_);
+    if (!current.empty())
+        objs.push_back(conv_);
     for (auto &b : bubble_btns_)
         objs.push_back(b.second);
     objs.push_back(input_);
@@ -242,6 +246,70 @@ void MessagesScreen::rebuild_focus()
     for (auto *chip : chips_)
         objs.push_back(chip);
     regroup(group, objs);
+}
+
+// ↑ ↓ con la bola dentro de la conversación: primero los botones de las burbujas (Ver en el mapa,
+// Unirse…) que están a la vista o a un paso; si no hay, se desliza 2/3 de la vista; en el borde,
+// el foco sigue a lo de antes (Borrar, Mensajes anteriores) o a lo de después (el cuadro de texto).
+// Desde el cuadro de texto, ↑ entra a la conversación; desde arriba, ↓ también.
+bool MessagesScreen::step_vertical(int dir)
+{
+    if (!conv_ || current.empty())
+        return false;
+    lv_obj_t *f = lv_group_get_focused(group);
+    lv_obj_t *fb = nullptr; // un botón de burbuja con el foco
+    for (auto &b : bubble_btns_)
+        if (b.second == f)
+            fb = f;
+    bool entering_up = dir < 0 && f == input_;
+    bool entering_down = dir > 0 && f && f == (more_btn_ ? more_btn_ : del_btn_);
+    if (f != conv_ && !fb && !entering_up && !entering_down)
+        return false;
+
+    lv_obj_update_layout(conv_);
+    lv_area_t va;
+    lv_obj_get_coords(conv_, &va);
+    const int32_t h = lv_area_get_height(&va), step = h * 2 / 3;
+    auto top_of = [&](lv_obj_t *o) { lv_area_t a; lv_obj_get_coords(o, &a); return a.y1 - va.y1; };
+    auto bottom_of = [&](lv_obj_t *o) { lv_area_t a; lv_obj_get_coords(o, &a); return a.y2 + 1 - va.y1; };
+
+    // el siguiente botón en esa dirección que se ve o que aparece con un paso más (aunque sea en
+    // parte); desde la conversación cuenta lo que está fuera de la vista, al entrar, toda la vista
+    lv_obj_t *next = nullptr;
+    if (dir < 0) {
+        int32_t ref = fb ? top_of(fb) : f == conv_ ? 0 : h;
+        for (auto &b : bubble_btns_) {
+            int32_t t = top_of(b.second);
+            if (b.second != fb && t < ref && bottom_of(b.second) > -step && (!next || t > top_of(next)))
+                next = b.second;
+        }
+    } else {
+        int32_t ref = fb ? bottom_of(fb) : f == conv_ ? h : 0;
+        for (auto &b : bubble_btns_) {
+            int32_t t = top_of(b.second);
+            if (b.second != fb && bottom_of(b.second) > ref && t < h + step && (!next || t < top_of(next)))
+                next = b.second;
+        }
+    }
+    if (next) {
+        lv_group_focus_obj(next); // se desliza hasta verlo entero
+        return true;
+    }
+    int32_t room = dir < 0 ? lv_obj_get_scroll_top(conv_) : lv_obj_get_scroll_bottom(conv_);
+    if (room > 0) {
+        if (f != conv_)
+            lv_group_focus_obj(conv_);
+        lv_obj_scroll_by_bounded(conv_, 0, dir < 0 ? step : -step, LV_ANIM_OFF);
+        return true;
+    }
+    // en el borde: lo que sigue fuera de la conversación
+    if (dir < 0) {
+        lv_group_focus_obj(conv_);
+        lv_group_focus_prev(group);
+    } else {
+        lv_group_focus_obj(input_);
+    }
+    return true;
 }
 
 std::string MessagesScreen::draft() const { return input_ ? lv_textarea_get_text(input_) : ""; }
@@ -729,7 +797,7 @@ void MessagesScreen::add_bubble(const Message &m)
         // radio y ✓✓ si el destinatario confirmó (solo en directos: en un canal nadie confirma, y
         // "Sin confirmar" solo dice que ningún nodo lo repitió). Una falla va en palabras, con "!".
         const std::string &st = m.status;
-        bool fail = st == "No enviado" || (!cur_channel_ && st == "Sin confirmar");
+        bool fail = st == "No enviado" || st == "Error de clave" || (!cur_channel_ && st == "Sin confirmar");
         bool sent = st == "Enviado" || st == "Entregado" || (cur_channel_ && st == "Sin confirmar");
         if (fail || sent) {
             lv_obj_t *row = box(b, 0, 0, 10, 14, col::BLUE);

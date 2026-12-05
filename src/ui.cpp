@@ -36,6 +36,13 @@ lv_obj_t *box(lv_obj_t *parent, int32_t x, int32_t y, int32_t w, int32_t h, uint
     return o;
 }
 
+void scroll_area(lv_obj_t *o)
+{
+    lv_obj_add_flag(o, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_add_flag(o, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_remove_flag(o, LV_OBJ_FLAG_CLICK_FOCUSABLE);
+}
+
 void border(lv_obj_t *o, uint32_t color, int32_t width, lv_border_side_t side)
 {
     lv_obj_set_style_border_color(o, c(color), 0);

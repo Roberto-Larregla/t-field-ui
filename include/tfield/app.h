@@ -101,10 +101,12 @@ class MessagesScreen {
     std::string draft() const;                 // lo escrito sin enviar (sobrevive a rehacer la pantalla)
     void set_draft(const std::string &text);
     lv_obj_t *conversation() const { return conv_; }
+    lv_obj_t *more_button() const { return more_btn_; } // «Mensajes anteriores (N)», si hay
     void step_chat(int dir);  // ← → sobre las pestañas: chat anterior o siguiente
     void refresh_meta();      // "directo · a 640 m NE · ahora" (cambia con la telemetría)
     void refresh_chips();     // respuestas rápidas (cambian al editarlas o al elegir chat)
     bool on_tab() const;      // el foco está en una pestaña de chat
+    bool step_vertical(int dir); // ↑ ↓ de la bola en la conversación (false: no le toca)
     lv_obj_t *screen = nullptr;
     lv_group_t *group = nullptr;
     std::string current;
@@ -344,6 +346,9 @@ class App {
     std::function<void(uint32_t num, const std::string &name, const ChannelKey &key)> on_channel_invite;
     // Avisar a quien invitó que ya nos unimos
     std::function<void(uint32_t num)> on_channel_join_ack;
+    // Calibrar la pantalla táctil (como en Meshtastic: tocar la punta de una flecha en cada
+    // esquina). Sin este gancho (un equipo sin táctil, el simulador) Ajustes no muestra la opción.
+    std::function<void()> on_calibrate_touch;
     // Bytes aleatorios para claves (en la T-Deck: esp_fill_random)
     std::function<void(uint8_t *buf, size_t n)> random_bytes;
 

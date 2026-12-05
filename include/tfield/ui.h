@@ -10,6 +10,10 @@ namespace tfield::ui {
 
 // Rectángulo plano sin estilos del tema, sin scroll, sin padding.
 lv_obj_t *box(lv_obj_t *parent, int32_t x, int32_t y, int32_t w, int32_t h, uint32_t bg);
+// Una lista que se desliza con el dedo también desde lo que no es botón (el texto de una burbuja,
+// el espacio entre fichas): LVGL solo desliza desde un objeto que se puede tocar. Tocarla no le
+// quita el foco al cuadro de texto.
+void scroll_area(lv_obj_t *o);
 void border(lv_obj_t *o, uint32_t color, int32_t width, lv_border_side_t side = LV_BORDER_SIDE_FULL);
 
 lv_obj_t *label(lv_obj_t *parent, const lv_font_t *font, uint32_t color, const char *txt);
