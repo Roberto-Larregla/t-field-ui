@@ -38,7 +38,7 @@ void App::init()
     show_splash();
 }
 
-static constexpr uint32_t SPLASH_MS = 2500; // lo que dura la pantalla de arranque
+static constexpr uint32_t SPLASH_MS = 4000; // lo que dura la pantalla de arranque (a propósito: se ve el logo)
 
 void App::show_splash()
 {

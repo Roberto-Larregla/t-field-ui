@@ -251,7 +251,9 @@ APP_TEST(pantalla_de_arranque)
     b->init();
     CHECK(b->splash_visible());
     CHECK(th::visible_text("Iniciando"));
-    th::tick(3000); // se va sola
+    th::tick(3500); // dura unos 4 s
+    CHECK(b->splash_visible());
+    th::tick(700); // y se va sola
     CHECK(!b->splash_visible());
     b->show_splash();
     CHECK(b->handle_key('a')); // la tecla solo la cierra
