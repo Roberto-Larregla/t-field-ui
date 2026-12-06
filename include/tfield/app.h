@@ -429,7 +429,8 @@ class App {
     // Equipo › ficha › Mensaje, o cuando el otro escriba)
     void delete_chat(const std::string &chat_id);
     // Vacía un chat sin avisar al firmware: un "Borrar" que el firmware ya tiene guardado y
-    // vuelve a leer al arrancar
+    // vuelve a leer al arrancar. Un directo que no está en kept_chats (Borrar todos los chats)
+    // se va también de las pestañas
     void drop_messages(const std::string &chat_id);
     void clear_all_chats();
     void purge_old_messages(); // los de más de Ajustes › Mensajes › días (se llama solo)

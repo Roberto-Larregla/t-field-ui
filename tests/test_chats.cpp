@@ -159,6 +159,68 @@ APP_TEST(borrar_todos_los_chats)
     CHECK(app->settings().kept_chats.empty()); // "todos" quita también los directos guardados
 }
 
+// Al reiniciar, el firmware vuelve a leer su registro de mensajes: primero los mensajes viejos
+// (que crean de nuevo la pestaña del directo) y después el borrado anotado. Lo que se borró con
+// "Borrar todos los chats" no vuelve, ni siquiera como pestaña vacía; lo vaciado con Borrar en
+// su pestaña vuelve vacío, como estaba al apagar.
+APP_TEST(borrar_todos_no_vuelve_al_reiniciar)
+{
+    auto reiniciar = [](const std::function<void()> &registro) {
+        Settings saved = settings_from_text(settings_to_text(app->settings()));
+        std::vector<Chat> radio;
+        for (auto &c : app->chats())
+            if (c.is_channel)
+                radio.push_back(c);
+        app->set_settings(saved);
+        app->set_chats(radio);
+        registro(); // lo que el firmware lee de su registro al arrancar
+    };
+    auto viejo = [](const char *texto) {
+        Message m;
+        m.from = "EQ2";
+        m.time = "09:00";
+        m.text = texto;
+        app->add_message("node:2", m);
+    };
+    auto directo = [] {
+        for (auto &c : app->chats())
+            if (!c.is_channel && app->chat_num(c) == 2)
+                return c.id;
+        return std::string();
+    };
+
+    // Borrar todos los chats: el directo desaparece y no vuelve al encender
+    app->open_direct_chat(2);
+    CHECK(!directo().empty());
+    app->clear_all_chats();
+    CHECK(directo().empty());
+    reiniciar([&] {
+        viejo("Hola");
+        viejo("Vamos al cerro");
+        app->drop_messages("node:2"); // el borrado anotado
+    });
+    CHECK(directo().empty());
+
+    // si después del borrado llegó otro mensaje, el chat vuelve solo con ese
+    reiniciar([&] {
+        viejo("Hola");
+        app->drop_messages("node:2");
+        viejo("Ya llegamos");
+    });
+    CHECK(!directo().empty());
+    CHECK(app->messages(directo()).size() == 1 && app->messages(directo()).back().text == "Ya llegamos");
+
+    // Borrar en su pestaña: vuelve vacío, con la pestaña
+    app->delete_chat(directo());
+    reiniciar([&] {
+        viejo("Hola");
+        viejo("Ya llegamos");
+        app->drop_messages("node:2");
+    });
+    CHECK(!directo().empty());
+    CHECK(app->messages(directo()).empty());
+}
+
 APP_TEST(borrado_automatico_por_dias)
 {
     Settings s = app->settings();

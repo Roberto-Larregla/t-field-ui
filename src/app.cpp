@@ -1944,14 +1944,29 @@ void App::delete_chat(const std::string &chat_id)
     messages_screen.show_chat(messages_screen.current);
 }
 
-void App::drop_messages(const std::string &chat_id)
+void App::drop_messages(const std::string &in_id)
 {
+    // el mismo chat al que add_message() llevó los mensajes de ese nodo
+    std::string chat_id = in_id;
+    if (!messages_.count(chat_id) && chat_id.rfind("node:", 0) == 0)
+        chat_id = direct_chat_id((uint32_t)std::strtoul(chat_id.c_str() + 5, nullptr, 10), false);
     if (!messages_.count(chat_id))
         return;
-    forget_chat(chat_id, false, false);
+    // Los mensajes viejos que se leyeron antes del borrado crearon de nuevo la pestaña de un
+    // directo: si ya no está anotado para seguir ahí (Borrar todos los chats), se va con ella,
+    // como estaba al apagar. Vaciado con Borrar en su pestaña, queda vacío.
+    bool remove = false;
+    for (auto &ch : chats_)
+        if (ch.id == chat_id && !ch.is_channel)
+            if (uint32_t num = chat_num(ch)) {
+                auto &k = settings_.kept_chats;
+                remove = std::find(k.begin(), k.end(), num) == k.end();
+            }
+    const bool shown = messages_screen.current == chat_id;
+    forget_chat(chat_id, remove, false);
     publish_chats();
-    if (messages_screen.current == chat_id)
-        messages_screen.show_chat(chat_id);
+    if (shown) // si se fue, se muestra el chat que quedó en su lugar
+        messages_screen.show_chat(messages_screen.current);
 }
 
 void App::clear_all_chats()
