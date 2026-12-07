@@ -69,6 +69,16 @@ DRAWN = [
     ("tfield_picto_checks", 15, 9, [CHECK2], [CHECK]),
 ]
 
+# Batería cargando, dibujada aquí: la pila llena con un rayo calado, como en los teléfonos. A 10 px
+# de alto un rayo calado se lee mejor que uno sobre el contorno de la pila.
+# nombre en C, ancho, alto
+CHARGING = [
+    ("tfield_picto_charging", 19, 10),    # inicio, Mensajes y fichas de Equipo
+    ("tfield_picto_charging_big", 30, 15),  # ficha de un nodo
+]
+# el rayo, en una caja de 1 × 1
+BOLT = [(0.66, 0.00), (0.08, 0.60), (0.44, 0.60), (0.30, 1.00), (0.92, 0.38), (0.56, 0.38), (0.74, 0.00)]
+
 
 def draw_strokes(w, h, strokes, width=1.7, s=8):
     from PIL import ImageDraw
@@ -89,6 +99,22 @@ def draw_mark(w, h, front, behind):
     if behind: # la de atrás, sin lo que queda a 1,1 px de la de adelante
         halo = draw_strokes(w, h, front, width=1.7 + 2.2)
         im = ImageChops.lighter(im, ImageChops.multiply(draw_strokes(w, h, behind), ImageChops.invert(halo)))
+    return im.resize((w, h), Image.LANCZOS).tobytes()
+
+
+def draw_charging(w, h, s=16):
+    from PIL import ImageDraw
+    nub_w = max(1.5, w * 0.08)
+    gap = 0.6 if w < 24 else 0.9
+    body_r = w - nub_w - gap
+    im = Image.new("L", (w * s, h * s), 0)
+    d = ImageDraw.Draw(im)
+    d.rounded_rectangle([0, 0, body_r * s, h * s], radius=h * 0.22 * s, fill=255)
+    d.rounded_rectangle([(body_r + gap) * s, h * 0.3 * s, w * s, h * 0.7 * s], radius=0.6 * s, fill=255)
+    bh = h - (2.0 if h < 12 else 3.0)
+    bw = bh * 0.8
+    cx, cy = body_r / 2, h / 2
+    d.polygon([((cx - bw / 2 + x * bw) * s, (cy - bh / 2 + y * bh) * s) for x, y in BOLT], fill=0)
     return im.resize((w, h), Image.LANCZOS).tobytes()
 
 
@@ -117,26 +143,31 @@ def main():
     items = [(c, f"{i} · {n} px", n, n, lambda i=i, n=n, k=k: render(f"{src}/{i}.svg", n, k)) for c, i, n, k in PICTOS]
     items += [(c, f"marca de entrega · {w}x{h} px", w, h, lambda w=w, h=h, f=f, b=b: draw_mark(w, h, f, b))
               for c, w, h, f, b in DRAWN]
+    items += [(c, f"pila cargando · {w}x{h} px", w, h, lambda w=w, h=h: draw_charging(w, h)) for c, w, h in CHARGING]
     for cname, note, size, height, make in items:
-        data = make()
-        out.append(f"// {note}")
-        out.append(f"static const uint8_t {cname}_map[] = {{")
-        for i in range(0, len(data), size):
-            out.append("    " + ", ".join(f"0x{b:02x}" for b in data[i:i + size]) + ",")
-        out.append("};")
-        out.append(f"const lv_image_dsc_t {cname} = {{")
-        # solo campos que existen igual en LVGL 9.3 (device-ui) y 9.6 (simulador)
-        out.append("    .header.magic = LV_IMAGE_HEADER_MAGIC,")
-        out.append("    .header.cf = LV_COLOR_FORMAT_A8,")
-        out.append(f"    .header.w = {size},")
-        out.append(f"    .header.h = {height},")
-        out.append(f"    .header.stride = {size},")
-        out.append(f"    .data_size = sizeof({cname}_map),")
-        out.append(f"    .data = {cname}_map,")
-        out.append("};")
-        out.append("")
+        out += c_image(cname, note, size, height, make())
     print("\n".join(out))
 
+
+def c_image(cname, note, size, height, data):
+    """Una imagen A8 en C (solo campos que existen igual en LVGL 9.3, device-ui, y 9.6, simulador)."""
+    out = [f"// {note}", f"static const uint8_t {cname}_map[] = {{"]
+    for i in range(0, len(data), size):
+        out.append("    " + ", ".join(f"0x{b:02x}" for b in data[i:i + size]) + ",")
+    out += [
+        "};",
+        f"const lv_image_dsc_t {cname} = {{",
+        "    .header.magic = LV_IMAGE_HEADER_MAGIC,",
+        "    .header.cf = LV_COLOR_FORMAT_A8,",
+        f"    .header.w = {size},",
+        f"    .header.h = {height},",
+        f"    .header.stride = {size},",
+        f"    .data_size = sizeof({cname}_map),",
+        f"    .data = {cname}_map,",
+        "};",
+        "",
+    ]
+    return out
 
 if __name__ == "__main__":
     main()

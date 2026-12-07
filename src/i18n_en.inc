@@ -511,3 +511,7 @@
 {"Busca", "Pager"},
 {"Sat\xC3\xA9lite", "Satellite"},
 {"Doble timbre", "Double ring"},
+{"Desliza para actualizar", "Pull to refresh"},
+{"Suelta para actualizar", "Release to refresh"},
+{"Lista al d\xC3\xAD" "a", "List updated"},
+{"Lista al d\xC3\xAD" "a \xC2\xB7 las posiciones ya se pidieron", "List updated \xC2\xB7 positions already requested"},

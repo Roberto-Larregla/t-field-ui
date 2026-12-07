@@ -81,6 +81,8 @@ void MessagesScreen::create(App *app)
     time_ = label(h, &tfield_font_12b, col::SURF, "");
     ui::align(time_, LV_ALIGN_RIGHT_MID, -6, 0);
     pct_ = label(h, &tfield_font_12, col::SURF, "");
+    bolt_ = charging_icon(h, false, col::SURF); // enchufada: el rayo en lugar del porcentaje
+    show(bolt_, false);
 
     // --- Pestañas: un chat cada una, se deslizan a lo ancho
     lv_obj_t *tabs = box(screen, 0, TABS_Y, SCREEN_W, TABS_H, col::BG);
@@ -336,13 +338,15 @@ void MessagesScreen::set_status(const Status &s)
     else
         snprintf(buf, sizeof(buf), "--:--");
     set_text(time_, buf);
-    if (s.battery > 100) // 101: Meshtastic no distingue "llena" de "cargando" en la T-Deck
-        set_text(pct_, "100%");
+    if (charging(s.battery)) // enchufada: solo el rayo
+        set_text(pct_, "");
     else if (s.battery >= 0) {
         snprintf(buf, sizeof(buf), "%d%%", s.battery);
         set_text(pct_, buf);
     }
     ui::align_to(pct_, time_, LV_ALIGN_OUT_LEFT_MID, -6, 0);
+    show(bolt_, charging(s.battery));
+    ui::align_to(bolt_, time_, LV_ALIGN_OUT_LEFT_MID, -6, 0);
     // pasó la medianoche (o llegó la hora): "Hoy" pasa a ser "Ayer"
     if (s.epoch && !shown_chat_.empty() && local_day(s.epoch, app_->utc_offset()) != shown_today_)
         refresh_conversation(true);

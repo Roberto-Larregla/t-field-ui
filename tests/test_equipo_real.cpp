@@ -152,20 +152,80 @@ APP_TEST(mapa_dialogo_borrar_no_descarta)
     CHECK(app->current() == ScreenId::Map);
 }
 
-// Meshtastic dice 101 cuando la batería está llena o cargando (la T-Deck no sabe si está enchufada)
-APP_TEST(bateria_llena_dice_100)
+LV_IMAGE_DECLARE(tfield_picto_charging);
+LV_IMAGE_DECLARE(tfield_picto_charging_big);
+
+// pilas con el rayo que se ven en la pantalla (sin contar las ocultas)
+static int count_bolts(lv_obj_t *o)
 {
+    if (lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN))
+        return 0;
+    int n = 0;
+    if (lv_obj_check_type(o, &lv_image_class)) {
+        const void *src = lv_image_get_src(o);
+        n += src == &tfield_picto_charging || src == &tfield_picto_charging_big;
+    }
+    for (uint32_t i = 0; i < lv_obj_get_child_count(o); i++)
+        n += count_bolts(lv_obj_get_child(o, (int32_t)i));
+    return n;
+}
+
+// Meshtastic dice 101 cuando la T-Deck está enchufada (su medidor lee el USB): solo el rayo, sin
+// porcentaje (no se sabe cuánta carga tiene). Al desenchufarla vuelve el porcentaje.
+APP_TEST(bateria_enchufada_muestra_el_rayo)
+{
+    auto team = app->nodes(); // en la demo, BASE está enchufada: aquí, nadie
+    for (auto &n : team)
+        n.battery = 60;
+    app->set_team(team);
     Status s = demo::status(14, 32);
     s.battery = 101;
     app->set_status(s);
+    app->show(ScreenId::Home);
     th::tick(20);
     CHECK(!th::visible_text("USB"));
-    CHECK(find_label(lv_screen_active(), "100%") != nullptr);
+    CHECK(!th::visible_text("100%") && !th::visible_text("101"));
+    CHECK(count_bolts(lv_screen_active()) == 1);
     app->open_chat("eq2");
     app->show(ScreenId::Messages);
     th::tick(20);
-    CHECK(!th::visible_text("USB"));
-    CHECK(find_label(lv_screen_active(), "100%") != nullptr);
+    CHECK(!th::visible_text("100%") && !th::visible_text("101"));
+    CHECK(count_bolts(lv_screen_active()) == 1);
+
+    // desenchufada: el porcentaje de siempre y ningún rayo
+    s.battery = 73;
+    app->set_status(s);
+    th::tick(20);
+    CHECK(find_label(lv_screen_active(), "73%") != nullptr);
+    CHECK(count_bolts(lv_screen_active()) == 0);
+    app->show(ScreenId::Home);
+    th::tick(20);
+    CHECK(find_label(lv_screen_active(), "73%") != nullptr);
+    CHECK(count_bolts(lv_screen_active()) == 0);
+
+    // un compañero enchufado: el rayo en su renglón del inicio, en su ficha de Equipo y en su
+    // detalle (sin el voltaje, que sería el del USB)
+    uint32_t num = 0;
+    for (auto &n : team)
+        if (n.in_team && !num) {
+            n.battery = 101;
+            n.voltage = 4.95f;
+            num = n.num;
+        }
+    CHECK(num != 0);
+    if (!num)
+        return;
+    app->set_team(team);
+    th::tick(20);
+    CHECK(count_bolts(lv_screen_active()) == 1);
+    app->show(ScreenId::Team);
+    app->team_screen.show_all(false);
+    th::tick(20);
+    CHECK(count_bolts(lv_screen_active()) == 1);
+    app->show_node(num);
+    th::tick(20);
+    CHECK(count_bolts(lv_screen_active()) >= 1);
+    CHECK(!th::visible_text("4,95 V") && !th::visible_text("4.95 V"));
 }
 
 // Sin hora todavía (epoch 0): "--:--" en el inicio y en Mensajes, no "00:00"

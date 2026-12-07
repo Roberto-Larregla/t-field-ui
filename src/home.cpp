@@ -334,16 +334,19 @@ void HomeScreen::set_status(const Status &s)
         lv_timer_resume(search_timer_);
     } else if (!searching)
         lv_timer_pause(search_timer_);
-    if (s.battery > 100) // 101: llena o cargando (la T-Deck no sabe si está enchufada)
-        set_text(bat_pct_, "100%");
+    if (charging(s.battery)) // enchufada: solo el rayo
+        set_text(bat_pct_, "");
     else if (s.battery >= 0) {
         snprintf(buf, sizeof(buf), "%d%%", s.battery);
         set_text(bat_pct_, buf);
     } else
         set_text(bat_pct_, "--");
-    ui::align_to(bat_pct_, gps_, LV_ALIGN_OUT_LEFT_MID, -6, 0);
-    ui::align_to(bat_, bat_pct_, LV_ALIGN_OUT_LEFT_MID, -3, 0);
     battery_set(bat_, s.battery, col::INK);
+    ui::align_to(bat_pct_, gps_, LV_ALIGN_OUT_LEFT_MID, -6, 0);
+    if (charging(s.battery))
+        ui::align_to(bat_, gps_, LV_ALIGN_OUT_LEFT_MID, -6, 0);
+    else
+        ui::align_to(bat_, bat_pct_, LV_ALIGN_OUT_LEFT_MID, -3, 0);
     set_color(bat_pct_, battery_ink(s.battery, col::INK));
 }
 
@@ -494,17 +497,20 @@ void HomeScreen::set_team(const std::vector<TeamNode> &team)
         set_bg(r.dot, n.color);
         set_text(r.name, n.name);
         set_color(r.name, n.stale ? col::AMBER : col::INK);
-        if (n.battery > 100)
-            set_text(r.pct, "100%");
+        if (charging(n.battery)) // enchufado: solo el rayo
+            set_text(r.pct, "");
         else if (n.battery >= 0) {
             snprintf(buf, sizeof(buf), "%d%%", n.battery);
             set_text(r.pct, buf);
         } else
             set_text(r.pct, "--");
-        ui::align(r.pct, LV_ALIGN_TOP_RIGHT, -4, 1);
-        ui::align_to(r.bat, r.pct, LV_ALIGN_OUT_LEFT_MID, -2, 1);
-        ui::align_to(r.bars, r.bat, LV_ALIGN_OUT_LEFT_MID, -4, -1);
         battery_set(r.bat, n.battery, col::INK);
+        ui::align(r.pct, LV_ALIGN_TOP_RIGHT, -4, 1);
+        if (charging(n.battery))
+            ui::align(r.bat, LV_ALIGN_TOP_RIGHT, -4, 3);
+        else
+            ui::align_to(r.bat, r.pct, LV_ALIGN_OUT_LEFT_MID, -2, 1);
+        ui::align_to(r.bars, r.bat, LV_ALIGN_OUT_LEFT_MID, -4, charging(n.battery) ? 0 : -1);
         set_color(r.pct, battery_ink(n.battery, col::INK));
         signal_set(r.bars, n.stale ? 0 : n.signal, n.stale ? 0xE3D3B5 : col::LINE);
         if (n.dist_m >= 0)

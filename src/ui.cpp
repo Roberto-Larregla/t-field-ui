@@ -3,6 +3,9 @@
 #include <algorithm>
 #include <cstring>
 
+LV_IMAGE_DECLARE(tfield_picto_charging);     // pila cargando (fonts/pictos.py)
+LV_IMAGE_DECLARE(tfield_picto_charging_big);
+
 namespace tfield::ui {
 
 void keep_on_top(std::initializer_list<lv_obj_t *> objs)
@@ -335,6 +338,16 @@ lv_obj_t *hold_button(lv_obj_t *parent, int32_t x, int32_t y, int32_t w, int32_t
     return b;
 }
 
+lv_obj_t *charging_icon(lv_obj_t *parent, bool big, uint32_t color)
+{
+    lv_obj_t *img = lv_image_create(parent);
+    lv_image_set_src(img, big ? &tfield_picto_charging_big : &tfield_picto_charging);
+    lv_obj_set_style_image_recolor(img, c(color), 0);
+    lv_obj_set_style_image_recolor_opa(img, LV_OPA_COVER, 0);
+    lv_obj_remove_flag(img, LV_OBJ_FLAG_CLICKABLE);
+    return img;
+}
+
 lv_obj_t *battery(lv_obj_t *parent, int32_t x, int32_t y)
 {
     lv_obj_t *b = box(parent, x, y, 13, 7, col::SURF);
@@ -346,6 +359,7 @@ lv_obj_t *battery(lv_obj_t *parent, int32_t x, int32_t y)
     lv_obj_t *fill = box(b, 2, 2, 7, 3, col::INK);
     (void)nub;
     (void)fill;
+    lv_obj_add_flag(charging_icon(b, false, col::GOOD), LV_OBJ_FLAG_HIDDEN); // enchufada
     return b;
 }
 
@@ -354,8 +368,14 @@ void battery_set(lv_obj_t *bat, int8_t pct, uint32_t ink)
     lv_obj_t *shell = lv_obj_get_child(bat, 0);
     lv_obj_t *nub = lv_obj_get_child(bat, 1);
     lv_obj_t *fill = lv_obj_get_child(bat, 2);
-    if (pct > 100)
-        pct = 100;
+    lv_obj_t *bolt = lv_obj_get_child(bat, 3);
+    bool plugged = charging(pct);
+    for (lv_obj_t *o : {shell, nub, fill})
+        show(o, !plugged);
+    show(bolt, plugged);
+    lv_obj_set_size(bat, plugged ? 19 : 13, plugged ? 10 : 7);
+    if (plugged)
+        return;
     int32_t w = pct < 0 ? 0 : (pct * 7 + 50) / 100;
     if (pct > 0 && w == 0)
         w = 1;

@@ -89,6 +89,26 @@ int main(int argc, char **argv)
         s.theme = argc > 3 && std::string(argv[3]) == "oscuro" ? 1 : 0;
         app.set_settings(s);
     }
+    // TFIELD_CARGA=1: la T-Deck enchufada (el rayo en el inicio, Mensajes y Equipo; BASE también)
+    if (std::getenv("TFIELD_CARGA")) {
+        tfield::Status st = demo::status(14, 32);
+        st.battery = 101;
+        app.set_status(st);
+        render(out + "/carga_inicio.raw");
+        app.open_chat("eq2");
+        app.show(tfield::ScreenId::Messages);
+        render(out + "/carga_mensajes.raw");
+        app.show(tfield::ScreenId::Team);
+        app.team_screen.show_all(false);
+        render(out + "/carga_equipo.raw");
+        for (auto &n : app.nodes())
+            if (n.battery > 100) {
+                app.show_node(n.num);
+                render(out + "/carga_ficha.raw");
+                break;
+            }
+        return 0;
+    }
     // TFIELD_VACIAS=1: solo las pantallas vacías (sin puntos, rutas, mensajes ni nodos)
     if (std::getenv("TFIELD_VACIAS")) {
         app.set_waypoints({});

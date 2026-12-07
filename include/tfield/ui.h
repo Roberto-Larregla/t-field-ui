@@ -52,11 +52,17 @@ void limit_bytes(lv_obj_t *textarea, uint32_t max_bytes);
 // Reconstruye un grupo con estos objetos y deja el foco donde estaba (si sigue en la lista).
 void regroup(lv_group_t *g, const std::vector<lv_obj_t *> &objs);
 
-// Batería pequeña (12x7) con relleno proporcional.
+// Batería pequeña (12x7) con relleno proporcional. Enchufada (charging), es la pila con el rayo
+// (19x10) y sin porcentaje: quien la muestra deja vacío su texto.
 lv_obj_t *battery(lv_obj_t *parent, int32_t x, int32_t y);
 void battery_set(lv_obj_t *bat, int8_t pct, uint32_t ink);
 // color de la batería según la carga: rojo bajo 20 %, ámbar bajo 40 %, si no "ink"
 uint32_t battery_ink(int pct, uint32_t ink);
+// Meshtastic informa 101 cuando la T-Deck está enchufada: su medidor lee entonces el voltaje del
+// USB y no el de la batería, así que no se sabe cuánta carga tiene. Se muestra solo el rayo.
+inline bool charging(int pct) { return pct > 100; }
+// Pila con el rayo: chica (19x10) o grande (30x15), del color dado (verde, o el de la franja)
+lv_obj_t *charging_icon(lv_obj_t *parent, bool big, uint32_t color);
 
 // 4 barras de señal (11x9).
 lv_obj_t *signal_bars(lv_obj_t *parent, int32_t x, int32_t y);

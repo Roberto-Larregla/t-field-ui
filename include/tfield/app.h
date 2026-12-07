@@ -123,7 +123,7 @@ class MessagesScreen {
     static void on_text(lv_event_t *e);
 
     App *app_ = nullptr;
-    lv_obj_t *time_, *pct_, *list_, *conv_meta_, *conv_ = nullptr, *input_, *counter_, *send_, *qr_;
+    lv_obj_t *time_, *pct_, *bolt_ = nullptr, *list_, *conv_meta_, *conv_ = nullptr, *input_, *counter_, *send_, *qr_;
     lv_obj_t *chips_[4]{}, *chip_labels_[4]{};
     bool long_pressed_ = false;
     static void on_chip(lv_event_t *e);
@@ -180,7 +180,9 @@ class TeamScreen {
     void show_detail(uint32_t num);
     void set_status(uint32_t num, const std::string &text, uint32_t color);
     // nota temporal en la franja de resumen (p. ej. "Respondieron 2 de 3")
-    void set_note(const std::string &text, uint32_t color);
+    void set_note(const std::string &text, uint32_t color, uint32_t ms = 45000);
+    void pull_scroll(lv_event_code_t code); // la lista estirada hacia abajo (deslizar para actualizar)
+    void pull_refresh();                    // deslizar hacia abajo estando arriba
     uint32_t detail_num() const { return detail_num_; }
     lv_group_t *active_group() const { return detail_num_ ? detail_group_ : group; }
     bool showing_all() const { return show_all_; }
@@ -193,7 +195,7 @@ class TeamScreen {
 
   private:
     struct Row { // una ficha
-        lv_obj_t *row, *band, *name, *lname, *heard, *dist, *unit, *arrow, *card, *alt, *bat, *bat_fill, *pct, *bars,
+        lv_obj_t *row, *band, *name, *lname, *heard, *dist, *unit, *arrow, *card, *alt, *bat, *bat_fill, *pct, *bolt, *bars,
             *hops;
     };
     void rebuild_list();
@@ -205,7 +207,8 @@ class TeamScreen {
     App *app_ = nullptr;
     std::vector<Row> rows_;
     std::vector<uint32_t> row_nums_;
-    bool show_all_ = false, dirty_ = false;
+    bool show_all_ = false, dirty_ = false, pull_armed_ = false;
+    lv_obj_t *pull_ = nullptr; // "Suelta para actualizar"
     lv_obj_t *seg_[2]{}, *seg_lbl_[2]{}, *summary_ = nullptr, *list_ = nullptr;
     ui::Empty empty_; // sin nadie que mostrar en la pestaña
     lv_obj_t *ask_all_ = nullptr, *ask_all_lbl_ = nullptr, *more_ = nullptr, *pager_ = nullptr, *note_bar_ = nullptr;
@@ -216,7 +219,7 @@ class TeamScreen {
     lv_obj_t *detail_ = nullptr, *d_band_ = nullptr, *d_name_ = nullptr, *d_role_ = nullptr,
              *d_status_ = nullptr;
     lv_obj_t *d_big_ = nullptr, *d_arrow_ = nullptr, *d_dist_ = nullptr, *d_dist_unit_ = nullptr, *d_bear_ = nullptr;
-    lv_obj_t *d_tile_[4]{}, *d_tlbl_[4]{}, *d_tval_[4]{};
+    lv_obj_t *d_tile_[4]{}, *d_tlbl_[4]{}, *d_tval_[4]{}, *d_bolt_ = nullptr; // d_bolt_: batería enchufada
     lv_obj_t *d_pos_lbl_ = nullptr, *d_pos_ = nullptr, *d_hw_ = nullptr;
     lv_obj_t *d_btn_[5]{}, *d_btn_img_[5]{}, *d_btn_lbl_[5]{}; // Mensaje, Ver en mapa; Pedir posición, Ruta de señal, Equipo
     lv_group_t *detail_group_ = nullptr;
@@ -322,6 +325,8 @@ class App {
     std::function<void(const Waypoint &, const Recipient &)> on_share_waypoint;
     // Equipo: pedir posición y ruta de señal (traceroute) a un nodo; cambios en "mi equipo"
     std::function<void(uint32_t num)> on_request_position;
+    // Equipo › deslizar hacia abajo: publicar ya la lista de nodos (hace cuánto, señal), sin radio
+    std::function<void()> on_refresh_nodes;
     std::function<void(uint32_t num)> on_traceroute;
     std::function<void(const std::vector<uint32_t> &team)> on_team_changed;
     // SOS: activo/cancelado, texto (posición, hora, nombre), canales por los que se difunde
@@ -476,6 +481,7 @@ class App {
     void request_position(uint32_t num);
     void position_received(uint32_t num);  // respuesta del firmware
     int request_team_positions();          // a todo mi equipo de una vez
+    void refresh_nodes() { if (on_refresh_nodes) on_refresh_nodes(); } // la lista de nodos, ya
     void traceroute(uint32_t num);
     void traceroute_result(uint32_t num, const std::string &route);
     void add_trail_point(uint32_t num, const TrackPoint &p);

@@ -195,9 +195,31 @@ void TeamScreen::create(App *app)
     lv_obj_add_event_cb(
         list_, [](lv_event_t *e) { static_cast<TeamScreen *>(lv_event_get_user_data(e))->update_pager(); },
         LV_EVENT_SCROLL, this);
+    // Deslizar hacia abajo estando arriba actualiza la lista. Con más fichas de las que caben, la
+    // lista se estira más allá de su borde (pull_scroll); si caben todas, no se desliza y LVGL lo
+    // entrega como gesto hacia abajo (también sobre la pantalla vacía, que no toma toques).
+    lv_obj_add_event_cb(
+        list_, [](lv_event_t *e) { static_cast<TeamScreen *>(lv_event_get_user_data(e))->pull_scroll(lv_event_get_code(e)); },
+        LV_EVENT_SCROLL, this);
+    lv_obj_add_event_cb(
+        list_, [](lv_event_t *e) { static_cast<TeamScreen *>(lv_event_get_user_data(e))->pull_scroll(lv_event_get_code(e)); },
+        LV_EVENT_SCROLL_END, this);
+    lv_obj_remove_flag(list_, LV_OBJ_FLAG_GESTURE_BUBBLE); // el gesto de las fichas llega a la lista, no a la pantalla
+    lv_obj_add_event_cb(
+        list_, [](lv_event_t *e) {
+            lv_indev_t *in = lv_indev_active();
+            if (in && lv_indev_get_gesture_dir(in) == LV_DIR_BOTTOM && lv_obj_get_scroll_y((lv_obj_t *)lv_event_get_current_target(e)) <= 0)
+                static_cast<TeamScreen *>(lv_event_get_user_data(e))->pull_refresh();
+        },
+        LV_EVENT_GESTURE, this);
     // pestaña vacía: curvas de nivel, ícono y qué hacer (sobre la lista; el aviso, encima)
     empty_ = empty_state(screen, 0, GRID_Y, SCREEN_W, SCREEN_H - GRID_Y);
     show(empty_.obj, false);
+    // mientras se tira la lista hacia abajo: "Desliza para actualizar" → "Suelta para actualizar"
+    pull_ = label(screen, &tfield_font_12b, col::INK2, "");
+    lv_obj_set_width(pull_, SCREEN_W);
+    lv_obj_set_style_text_align(pull_, LV_TEXT_ALIGN_CENTER, 0);
+    show(pull_, false);
     lv_obj_move_foreground(note_bar_);
     // cuáles se ven: "5–8 de 12"
     pager_ = label(screen, &tfield_font_12b, col::SURF, "");
@@ -246,6 +268,9 @@ void TeamScreen::create(App *app)
         lv_obj_set_size(d_tval_[i], 92, 17);
         lv_label_set_long_mode(d_tval_[i], LV_LABEL_LONG_MODE_DOTS);
     }
+    d_bolt_ = charging_icon(d_tile_[1], true, col::GOOD); // batería enchufada: el rayo en lugar del %
+    lv_obj_set_pos(d_bolt_, 6, 16);
+    show(d_bolt_, false);
     // posición UTM y equipo
     lv_obj_t *pos = box(detail_, 3, 100, 314, 32, col::SURF);
     lv_obj_set_style_radius(pos, 4, 0);
@@ -396,10 +421,13 @@ void TeamScreen::rebuild_list()
     for (auto &n : nodes_)
         if (show_all_ || n.in_team)
             shown.push_back(&n);
-    // equipo primero; dentro de cada grupo, por distancia (sin posición al final)
+    // equipo primero; dentro de cada grupo, los disponibles (oídos en la última hora) arriba y
+    // después por distancia (sin posición al final)
     std::stable_sort(shown.begin(), shown.end(), [](const TeamNode *a, const TeamNode *b) {
         if (a->in_team != b->in_team)
             return a->in_team;
+        if (a->stale != b->stale)
+            return !a->stale;
         uint32_t da = a->dist_m < 0 ? UINT32_MAX : (uint32_t)a->dist_m, db = b->dist_m < 0 ? UINT32_MAX : (uint32_t)b->dist_m;
         return da < db;
     });
@@ -444,6 +472,9 @@ void TeamScreen::rebuild_list()
         r.bat_fill = box(r.bat, 0, 0, 0, 9, col::INK);
         lv_obj_set_style_radius(r.bat_fill, 2, 0);
         r.pct = label(r.row, &tfield_font_12b, col::INK, "");
+        r.bolt = charging_icon(r.row, false, col::GOOD); // enchufado: el rayo en lugar de barra y porcentaje
+        lv_obj_set_pos(r.bolt, 5, 62);
+        show(r.bolt, false);
         r.bars = signal_bars(r.row, 5, 77);
         r.hops = label(r.row, &tfield_font_12, col::INK2, "");
         lv_obj_set_pos(r.hops, 20, 74);
@@ -470,9 +501,14 @@ void TeamScreen::rebuild_list()
         const TeamNode &n = *shown[i];
         Row &r = rows_[i];
         row_nums_.push_back(n.num);
-        // color: el del compañero; sin noticias, ámbar; fuera del equipo, gris
+        // color: el del compañero; sin noticias, ámbar; fuera del equipo, gris. Un ajeno sin
+        // noticias (no disponible) va entero en gris, al final de "Toda la red"
         uint32_t color = !n.in_team ? col::MUTED : (n.stale ? col::AMBER : n.color);
-        set_bg(r.row, n.stale ? col::AMBER_BG : col::SURF);
+        bool gray = !n.in_team && n.stale;
+        uint32_t ink = gray ? col::MUTED : col::INK;
+        set_bg(r.row, gray ? col::BG : n.stale ? col::AMBER_BG : col::SURF);
+        for (lv_obj_t *t : {r.dist, r.unit, r.card, r.alt})
+            set_color(t, ink);
         set_border_color(r.row, color);
         set_bg(r.band, color);
         set_text(r.name, n.name);
@@ -508,19 +544,21 @@ void TeamScreen::rebuild_list()
             show(r.card, false);
             set_text(r.alt, "");
         }
-        // batería: barra (roja bajo 20 %) y porcentaje
+        // batería: barra (roja bajo 20 %) y porcentaje; enchufado, solo el rayo
         int pct = n.battery > 100 ? 100 : n.battery;
-        set_bg(r.bat_fill, battery_ink(pct, col::INK));
+        set_bg(r.bat_fill, gray ? col::MUTED : battery_ink(pct, col::INK));
         set_w(r.bat_fill, pct < 0 ? 0 : 104 * pct / 100);
+        show(r.bat, !charging(n.battery));
+        show(r.bolt, charging(n.battery));
         char pb[12];
-        if (n.battery > 100) // 101: llena o cargando (la T-Deck no sabe si está enchufada)
-            snprintf(pb, sizeof(pb), "100%%");
+        if (charging(n.battery))
+            pb[0] = '\0';
         else if (n.battery >= 0)
             snprintf(pb, sizeof(pb), "%d%%", n.battery);
         else
             snprintf(pb, sizeof(pb), "--");
         set_text(r.pct, pb);
-        set_color(r.pct, battery_ink(pct, col::INK));
+        set_color(r.pct, gray ? col::MUTED : battery_ink(pct, col::INK));
         ui::align(r.pct, LV_ALIGN_TOP_RIGHT, -5, 60);
         signal_set(r.bars, n.stale ? 0 : n.signal, n.stale ? 0xE3D3B5 : col::LINE);
         set_text(r.hops, format_hops(n.hops));
@@ -654,13 +692,14 @@ void TeamScreen::refresh_detail()
         return s;
     };
     std::string bl = tr("bater\xC3\xAD" "a");
-    if (n->voltage > 0) {
+    if (n->voltage > 0 && !charging(n->battery)) { // enchufado, el voltaje es el del USB
         snprintf(buf, sizeof(buf), " \xC2\xB7 %.2f V", n->voltage);
         bl += comma(buf);
     }
     set_text(d_tlbl_[1], bl);
-    if (n->battery > 100)
-        set_text(d_tval_[1], "100 %");
+    show(d_bolt_, charging(n->battery));
+    if (charging(n->battery)) // enchufado: solo el rayo
+        set_text(d_tval_[1], "");
     else if (n->battery >= 0) {
         snprintf(buf, sizeof(buf), "%d %%", n->battery);
         set_text(d_tval_[1], buf);
@@ -729,13 +768,13 @@ void TeamScreen::refresh_detail()
     }
 }
 
-void TeamScreen::set_note(const std::string &text, uint32_t color)
+void TeamScreen::set_note(const std::string &text, uint32_t color, uint32_t ms)
 {
     note_ = text;
     note_color_ = color;
     if (note_timer_)
         lv_timer_delete(note_timer_);
-    // la nota se va sola a los 45 s y vuelve el resumen
+    // la nota se va sola (a los 45 s, si no se dice otra cosa) y vuelve el resumen
     note_timer_ = lv_timer_create(
         [](lv_timer_t *t) {
             auto *s = static_cast<TeamScreen *>(lv_timer_get_user_data(t));
@@ -743,9 +782,54 @@ void TeamScreen::set_note(const std::string &text, uint32_t color)
             s->note_timer_ = nullptr;
             s->rebuild_list();
         },
-        45000, this);
+        ms, this);
     lv_timer_set_repeat_count(note_timer_, 1);
     rebuild_list();
+}
+
+// La lista estirada más allá de su borde de arriba (solo con el dedo puesto: un deslizamiento
+// largo que llega arriba no cuenta). Al soltarla pasado PULL_PX, se actualiza.
+void TeamScreen::pull_scroll(lv_event_code_t code)
+{
+    static constexpr int32_t PULL_PX = 14; // LVGL estira a 1/4 del dedo: unos 56 px de dedo
+    int32_t over = -lv_obj_get_scroll_y(list_);
+    if (code == LV_EVENT_SCROLL_END) {
+        show(pull_, false);
+        if (pull_armed_) {
+            pull_armed_ = false;
+            pull_refresh();
+        }
+        return;
+    }
+    lv_indev_t *in = lv_indev_active();
+    bool pressed = in && lv_indev_get_state(in) == LV_INDEV_STATE_PRESSED;
+    if (over <= 0 || !pressed) {
+        if (!pressed && !pull_armed_)
+            show(pull_, false);
+        return;
+    }
+    pull_armed_ = over >= PULL_PX;
+    set_text(pull_, pull_armed_ ? tr("Suelta para actualizar") : tr("Desliza para actualizar"));
+    lv_obj_set_pos(pull_, 0, lv_obj_get_y(list_) + std::max<int32_t>(2, over / 2 - 6));
+    show(pull_, true);
+    lv_obj_move_foreground(pull_);
+}
+
+// Deslizar hacia abajo: la lista al día al instante (el firmware la publica de nuevo, con "hace
+// cuánto" y la señal); en "Mi equipo", además, se le pide la posición a cada compañero, como con
+// "Pedir posiciones" (una vez por minuto como máximo).
+void TeamScreen::pull_refresh()
+{
+    app_->refresh_nodes();
+    bool can_ask = !show_all_ && lv_obj_is_visible(ask_all_) && !lv_obj_has_state(ask_all_, LV_STATE_DISABLED);
+    if (can_ask) {
+        lv_obj_send_event(ask_all_, LV_EVENT_CLICKED, nullptr);
+        return;
+    }
+    if (!show_all_ && lv_obj_is_visible(ask_all_)) // ya se pidieron hace menos de un minuto
+        set_note(tr("Lista al d\xC3\xAD" "a \xC2\xB7 las posiciones ya se pidieron"), col::INK2, 4000);
+    else
+        set_note(tr("Lista al d\xC3\xAD" "a"), col::INK2, 4000);
 }
 
 void TeamScreen::set_status(uint32_t num, const std::string &text, uint32_t color)
