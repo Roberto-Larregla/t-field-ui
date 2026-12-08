@@ -22,6 +22,7 @@
 #include <cstdio>
 #include <cstdlib>
 
+LV_IMAGE_DECLARE(tfield_picto_lock); // el candado de la cabecera
 LV_IMAGE_DECLARE(tfield_picto_mail);
 LV_IMAGE_DECLARE(tfield_picto_users);
 LV_IMAGE_DECLARE(tfield_picto_map);
@@ -170,6 +171,20 @@ void HomeScreen::create(App *app)
     lv_timer_pause(search_timer_);
     bat_pct_ = label(top, &tfield_font_12b, col::INK, "");
     bat_ = battery(top, 0, 0);
+    // el candado: tocarlo bloquea la pantalla (con la bola: mantenerla 1 s)
+    lock_btn_ = box(top, 0, 0, 26, 22, col::SURF);
+    lv_obj_set_style_bg_opa(lock_btn_, LV_OPA_TRANSP, 0);
+    lv_obj_add_flag(lock_btn_, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_t *lk = lv_image_create(lock_btn_);
+    lv_image_set_src(lk, &tfield_picto_lock);
+    lv_obj_set_style_image_recolor(lk, c(col::INK2), 0);
+    lv_obj_set_style_image_recolor_opa(lk, LV_OPA_COVER, 0);
+    lv_obj_remove_flag(lk, LV_OBJ_FLAG_CLICKABLE);
+    lv_obj_center(lk);
+    lv_obj_add_event_cb(
+        lock_btn_, [](lv_event_t *e) { static_cast<HomeScreen *>(lv_event_get_user_data(e))->app_->lock(); },
+        LV_EVENT_CLICKED, this);
+    ui::align_to(lock_btn_, name_, LV_ALIGN_OUT_LEFT_MID, -2, 0);
 
     // --- 1 Mensajes
     lv_obj_t *msg = tile(0, GAP, ROW1_Y, LEFT_W, ROW1_H, col::BLUE, "1", tr("Mensajes"), &chat_badge_);
@@ -317,6 +332,7 @@ void HomeScreen::set_status(const Status &s)
         place_search();
 
     set_text(name_, s.short_name);
+    ui::align_to(lock_btn_, name_, LV_ALIGN_OUT_LEFT_MID, -2, 0);
     // GPS: "GPS 9" con posición; buscando, "GPS" y tres puntos que se encienden por turno;
     // apagado en Ajustes, "GPS --"
     snprintf(buf, sizeof(buf), s.gps_fix ? "GPS %u" : searching ? "GPS" : "GPS --", s.sats);

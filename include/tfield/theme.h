@@ -10,6 +10,7 @@ LV_FONT_DECLARE(tfield_font_12b)
 LV_FONT_DECLARE(tfield_font_14)
 LV_FONT_DECLARE(tfield_font_14b)
 LV_FONT_DECLARE(tfield_font_24b)
+LV_FONT_DECLARE(tfield_font_48b) // solo números y ":" (reloj de la pantalla de bloqueo, PIN)
 
 namespace tfield {
 

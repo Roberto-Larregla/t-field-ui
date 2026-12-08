@@ -82,10 +82,20 @@ static void pointer_read(lv_indev_t *, lv_indev_data_t *data)
     last_down = down;
 }
 
-// Cada tecla se entrega como "presionada" y luego "soltada".
+// Enter mantenido: el clic de la bola de la T-Deck (mantenerlo 1 s bloquea o desbloquea)
+static bool enter_held = false;
+
+// Cada tecla se entrega como "presionada" y luego "soltada"; Enter, mientras se mantenga.
 static void keypad_read(lv_indev_t *, lv_indev_data_t *data)
 {
     static uint32_t last = 0;
+    if (enter_held) {
+        last = LV_KEY_ENTER;
+        data->key = last;
+        data->state = LV_INDEV_STATE_PRESSED;
+        key_released = false;
+        return;
+    }
     if (!keys.empty() && key_released) {
         last = keys.front();
         keys.pop_front();
@@ -161,6 +171,21 @@ void sim_key(uint32_t code)
     if (app.handle_key(code))
         return;
     keys.push_back(code);
+}
+
+// Enter apretado (1) o suelto (0), como la bola: la App sabe que está apretada y el Enter
+// pasa primero por ella (bloqueada, no llega a la pantalla)
+void sim_ball(int down)
+{
+    if (down) {
+        if (enter_held)
+            return;
+        app.trackball_hold(true);
+        enter_held = !app.handle_key(LV_KEY_ENTER);
+    } else {
+        enter_held = false;
+        app.trackball_hold(false);
+    }
 }
 
 void sim_tick(uint32_t ms)

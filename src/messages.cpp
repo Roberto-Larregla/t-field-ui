@@ -175,6 +175,7 @@ void MessagesScreen::create(App *app)
         lv_obj_set_style_text_color(chip_labels_[i], c(col::SURF), LV_STATE_PRESSED);
         lv_obj_set_user_data(chips_[i], (void *)(intptr_t)i);
         lv_obj_add_event_cb(chips_[i], on_chip, LV_EVENT_ALL, this);
+        lv_obj_add_flag(chips_[i], HOLD_ACTS); // mantener: editarla
     }
 
     // --- Redacción

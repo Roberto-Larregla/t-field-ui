@@ -76,6 +76,12 @@ CHARGING = [
     ("tfield_picto_charging", 19, 10),    # inicio, Mensajes y fichas de Equipo
     ("tfield_picto_charging_big", 30, 15),  # ficha de un nodo
 ]
+# Bloqueo y conexión (Tabler, como PICTOS; van al final del archivo). El candado chico del
+# inicio es tfield_picto_lock, de arriba.
+LATER = [
+    ("tfield_picto_lock_big", "lock", 22, 2.2),     # pantalla de bloqueo
+    ("tfield_picto_bluetooth", "bluetooth", 40, 2.0),  # pantalla de conexión con la app
+]
 # el rayo, en una caja de 1 × 1
 BOLT = [(0.66, 0.00), (0.08, 0.60), (0.44, 0.60), (0.30, 1.00), (0.92, 0.38), (0.56, 0.38), (0.74, 0.00)]
 
@@ -144,6 +150,7 @@ def main():
     items += [(c, f"marca de entrega · {w}x{h} px", w, h, lambda w=w, h=h, f=f, b=b: draw_mark(w, h, f, b))
               for c, w, h, f, b in DRAWN]
     items += [(c, f"pila cargando · {w}x{h} px", w, h, lambda w=w, h=h: draw_charging(w, h)) for c, w, h in CHARGING]
+    items += [(c, f"{i} · {n} px", n, n, lambda i=i, n=n, k=k: render(f"{src}/{i}.svg", n, k)) for c, i, n, k in LATER]
     for cname, note, size, height, make in items:
         out += c_image(cname, note, size, height, make())
     print("\n".join(out))

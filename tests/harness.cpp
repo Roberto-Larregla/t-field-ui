@@ -172,11 +172,19 @@ void ball(uint32_t dir)
 
 void ball_press(uint32_t ms)
 {
-    // Enter presionado de verdad durante ms (el botón de la bola es un GPIO)
-    held_key = LV_KEY_ENTER;
-    hold_key = true;
+    // Enter presionado de verdad durante ms (el botón de la bola es un GPIO). Como en el
+    // adaptador: la App sabe que la bola está apretada (1 s: bloquear o desbloquear) y el Enter
+    // pasa primero por ella (bloqueada, no llega a la pantalla)
+    if (app)
+        app->trackball_hold(true);
+    if (!(app && app->handle_key(LV_KEY_ENTER))) {
+        held_key = LV_KEY_ENTER;
+        hold_key = true;
+    }
     tick(ms);
     hold_key = false;
+    if (app)
+        app->trackball_hold(false);
     tick(80);
 }
 

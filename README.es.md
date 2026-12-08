@@ -27,6 +27,8 @@ La interfaz está en **español e inglés**, con tema **claro, oscuro o automát
 - **Ajustes:** cuatro modos de un toque (Terreno, Ahorro, Noche y Campamento: brillo, apagado de pantalla, luz del teclado, tema y cada cuánto se envía la posición); mantén apretado un modo para cambiar lo que ajusta, y si cambias algo a mano, el modo queda "personalizado". Abajo, Configuración: pantalla (con la calibración del táctil, como en Meshtastic: se toca la punta de una flecha en cada esquina), GPS (arriba, el estado del GPS: satélites en uso, 2D o 3D, precisión, última lectura, altitud, posición UTM y HDOP/PDOP; cada cuánto se envían la posición y la batería), mensajes (con el sonido y el tono), mapa, canal privado con invitación cifrada, SOS, nodo y hora, y radio, con interruptores para las opciones de sí o no.
 - **Modo oscuro:** no encandila de noche y atenúa el mapa base. En la pantalla IPS de la T-Deck no ahorra batería: eso lo hace el brillo.
 - **Teclado y bola:** todo se puede usar sin tocar la pantalla.
+- **Bloqueo de pantalla:** al apagarse, la pantalla vuelve bloqueada. Mantener la bola un segundo (o tocar el candado del inicio) la bloquea, y mantenerla otra vez la desbloquea. La pantalla de bloqueo muestra la hora, la batería, el GPS, la ruta que se graba o el SOS activo, y los chats con mensajes nuevos: quién escribió y qué dijo. Bloqueada, los toques no hacen nada y solo las teclas y la bola despiertan la pantalla, que se vuelve a apagar a los 10 s.
+- **App Meshtastic:** Ajustes › Nodo y hora › App Meshtastic reinicia la T-Deck con el Bluetooth encendido y un PIN nuevo de 6 cifras, al azar, para usar la app Meshtastic en el celular o la app web en el PC (Chrome o Edge). La pantalla muestra el PIN y el nombre que hay que buscar; manteniendo «Mantén para volver a T-Field» se vuelve (otro reinicio).
 
 ## Instalación
 
@@ -136,6 +138,7 @@ Ajustes es la ficha 4 del inicio (o la tecla `4`).
 - **Sonido:** en Ajustes › Mensajes se elige qué suena (todos los mensajes, solo los directos o nada) y el tono, que se escucha al elegirlo. Suena con el parlante de la T-Deck; el volumen lo fija Meshtastic. Los puntos compartidos no suenan.
 - **Canal privado y puntos compartidos:** los botones «Unirse» y «Ver en el mapa» funcionan entre equipos con T-Field UI. Las otras apps de Meshtastic reciben los puntos como waypoints estándar.
 - **Mensajes directos:** van cifrados de extremo a extremo, así que cada equipo necesita la clave pública del otro, que se aprende cuando el otro se anuncia en la red. Si aparece «Error de clave», uno de los dos no la tiene o guarda una antigua (pasa cuando el otro equipo se reinstaló con borrado total): borra ese nodo de la lista de nodos del equipo que tiene la clave antigua (con la app de Meshtastic) y espera a que vuelva a anunciarse.
+- **App Meshtastic por Bluetooth:** Meshtastic no deja usar la pantalla y la app a la vez, así que con el Bluetooth encendido T-Field muestra solo la pantalla de conexión (los mensajes, el mapa y los ajustes están en la app). En la T-Deck, Bluetooth y WiFi no funcionan juntos: conectar apaga el WiFi.
 - **Grabar una ruta** le pide al GPS una posición cada pocos segundos mientras graba, lo que gasta más batería; al detenerla vuelve el intervalo anterior.
 
 ## Para desarrolladores

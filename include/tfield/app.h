@@ -76,7 +76,7 @@ class HomeScreen {
     uint32_t search_step_ = 0;
     bool search_sky_ = false;
     lv_obj_t *gps_dots_[3]{};
-    lv_obj_t *name_, *bat_, *bat_pct_, *gps_;
+    lv_obj_t *name_, *bat_, *bat_pct_, *gps_, *lock_btn_ = nullptr; // lock_btn_: el candado (bloquear)
     lv_obj_t *team_count_, *team_list_, *chat_badge_, *chat_list_, *team_empty_ = nullptr;
     lv_obj_t *quick_label_, *rec_label_ = nullptr, *rec_dot_ = nullptr;
     lv_obj_t *chips_[4]{}, *chip_labels_[4]{}, *tabs_[4]{}, *sos_ = nullptr;
@@ -490,6 +490,29 @@ class App {
     // punto recibido de otro equipo por la red
     void receive_waypoint(const Waypoint &w, const std::string &from_chat_id);
     uint32_t accept_waypoint(uint32_t pending_id); // "Guardar punto"; devuelve el id guardado
+    // Bloqueo. La pantalla de bloqueo tapa todo: hora, batería, GPS, el último mensaje nuevo con
+    // quién lo escribió, la ruta en curso y el SOS. Bloqueada, todo sigue funcionando (mensajes,
+    // posición, ruta); las teclas no hacen nada y se desbloquea manteniendo la bola LOCK_HOLD_MS.
+    // Se bloquea al apagarse la pantalla (lo pide el adaptador), con el candado del inicio o
+    // manteniendo la bola (salvo sobre algo que hace otra cosa al mantenerlo: ui::HOLD_ACTS).
+    void lock();
+    void unlock();
+    bool locked() const { return lock_ != nullptr; }
+    void trackball_hold(bool pressed); // la bola apretada o suelta (el adaptador)
+    static constexpr uint32_t LOCK_HOLD_MS = 1000;
+    // el adaptador: bloqueada, la pantalla se apaga a los 10 s y los toques no la despiertan
+    std::function<void(bool locked)> on_lock;
+    // Conexión con la app Meshtastic por Bluetooth (también la app web en Chrome o Edge).
+    // Meshtastic no deja usar la pantalla y la app a la vez: la T-Deck se reinicia con Bluetooth
+    // y un PIN al azar, y T-Field muestra solo la pantalla de conexión hasta volver (otro reinicio).
+    void connect_app();                     // Ajustes › Nodo › Conectar (llama a on_connect_app)
+    std::function<void()> on_connect_app;   // el adaptador: Bluetooth con PIN al azar y reinicio
+    std::function<void()> on_leave_connect; // el adaptador: Bluetooth apagado y reinicio
+    // La pantalla de conexión con el PIN (al arrancar con Bluetooth, o mientras se reinicia para
+    // eso: rebooting). ble_name: el nombre con que aparece en la app ("EQ1_3f2a"; vacío si no se sabe).
+    // pin 0: saliendo ("Volviendo a T-Field…", la T-Deck se reinicia sin Bluetooth)
+    void show_connect(uint32_t pin, const std::string &ble_name, bool rebooting = false);
+    bool connecting() const { return connect_ != nullptr; }
     // SOS
     void trigger_sos();
     void cancel_sos();
@@ -620,6 +643,25 @@ class App {
     void rebuild_ui();
     lv_obj_t *splash_ = nullptr;
     lv_timer_t *splash_timer_ = nullptr;
+    // bloqueo (lock.cpp): se crea al bloquear y se borra al desbloquear
+    struct LockCard {
+        lv_obj_t *card = nullptr, *dot = nullptr, *who = nullptr, *time = nullptr, *text = nullptr;
+    };
+    lv_obj_t *lock_ = nullptr, *lock_topo_ = nullptr, *lock_clock_ = nullptr, *lock_date_ = nullptr,
+             *lock_bat_ = nullptr, *lock_pct_ = nullptr, *lock_gps_ = nullptr, *lock_state_ = nullptr,
+             *lock_none_ = nullptr, *lock_more_ = nullptr, *lock_hint_ = nullptr;
+    LockCard lock_cards_[2];
+    lv_group_t *lock_group_ = nullptr; // vacío: las teclas no llegan a la pantalla de atrás
+    lv_timer_t *hold_timer_ = nullptr;
+    void build_lock();
+    void refresh_lock();
+    // conexión con la app (lock.cpp)
+    lv_obj_t *connect_ = nullptr;
+    lv_group_t *connect_group_ = nullptr;
+    uint32_t connect_pin_ = 0;
+    std::string connect_name_;
+    bool connect_rebooting_ = false;
+    void build_connect();
     bool ui_busy() const;     // algo a medio escribir: el cambio automático de tema espera
     bool look_pending_ = false;
 };

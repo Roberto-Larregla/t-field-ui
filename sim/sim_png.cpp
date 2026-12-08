@@ -109,6 +109,29 @@ int main(int argc, char **argv)
             }
         return 0;
     }
+    // TFIELD_BLOQUEO=1: la pantalla de bloqueo (con mensajes nuevos, sin ellos y grabando ruta) y
+    // la de conexión con la app Meshtastic por Bluetooth
+    if (std::getenv("TFIELD_BLOQUEO")) {
+        app.lock();
+        render(out + "/bloqueo.raw");
+        app.unlock();
+        std::vector<std::string> ids; // todo leído y sin ruta: "Sin mensajes nuevos"
+        for (const auto &ch : app.chats())
+            ids.push_back(ch.id);
+        for (const auto &id : ids)
+            app.open_chat(id);
+        app.stop_recording();
+        app.lock();
+        render(out + "/bloqueo_leido.raw");
+        app.unlock();
+        app.show_connect(482915, "EQ1_3f2a");
+        render(out + "/conectar_app.raw");
+        app.show_connect(482915, "EQ1_3f2a", true);
+        render(out + "/conectar_reinicio.raw");
+        app.show_connect(0, "", true);
+        render(out + "/conectar_salir.raw");
+        return 0;
+    }
     // TFIELD_VACIAS=1: solo las pantallas vacías (sin puntos, rutas, mensajes ni nodos)
     if (std::getenv("TFIELD_VACIAS")) {
         app.set_waypoints({});

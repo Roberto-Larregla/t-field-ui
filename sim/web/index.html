@@ -70,7 +70,7 @@ pre{max-height:260px;overflow:auto;font-size:12px;line-height:1.4;background:lig
   <section class="keys" aria-label="Teclado">
     <div><kbd>Tab</kbd> <kbd>↓</kbd> siguiente elemento</div>
     <div><kbd>Mayús+Tab</kbd> <kbd>↑</kbd> anterior</div>
-    <div><kbd>Enter</kbd> elegir · enviar</div>
+    <div><kbd>Enter</kbd> elegir · enviar (es el clic de la bola) · mantenerlo 1 s bloquea o desbloquea la pantalla; también bloquea el candado del inicio</div>
     <div><kbd>Esc</kbd> subir un nivel (ficha › Equipo › Inicio) · en la T-Deck, <kbd>Borrar</kbd> fuera de un texto o con el cuadro vacío (la pantalla no tiene botón Esc)</div>
     <div>En el inicio: <kbd>1</kbd> Mensajes · <kbd>2</kbd> Equipo · <kbd>3</kbd> Mapa · <kbd>4</kbd> Ajustes</div>
     <div><kbd>←</kbd><kbd>→</kbd> sobre las pestañas de Mensajes: cambiar de chat</div>
@@ -83,7 +83,7 @@ pre{max-height:260px;overflow:auto;font-size:12px;line-height:1.4;background:lig
     <div>Grabar una ruta: dos toques («¿Grabar? toca otra vez»)</div>
     <div><kbd>Esc</kbd> en un diálogo: cerrar sin borrar nada</div>
     <div>Regla: el botón la activa y cada toque (o <kbd>Enter</kbd>) marca un punto en la cruz; mueve el mapa entre puntos. <kbd>Esc</kbd> quita el último</div>
-    <div>SOS: mantén presionado 2 s; para cancelar, otros 2 s</div>
+    <div>SOS: mantén presionado 2 s (con el mouse o <kbd>Enter</kbd>); para cancelar, otros 2 s</div>
     <div>En Ajustes: arriba los modos (un toque cambia varios ajustes; mantenerlo apretado lo configura); <kbd>←</kbd><kbd>→</kbd> cambian la opción elegida</div>
   </section>
   <details id="gpxbox" hidden>
@@ -219,8 +219,11 @@ pre{max-height:260px;overflow:auto;font-size:12px;line-height:1.4;background:lig
         if (e.key === 'Tab' && e.shiftKey) code = 11;
         else if (e.key in named) code = named[e.key];
         else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey) code = e.key.codePointAt(0);
+        if (e.key === 'Enter') { e.preventDefault(); if (!e.repeat) M._sim_ball(1); return; } // la bola
         if (code !== null) { e.preventDefault(); M._sim_key(code); }
       });
+      cv.addEventListener('keyup', e => { if (e.key === 'Enter') { e.preventDefault(); M._sim_ball(0); } });
+      cv.addEventListener('blur', () => M._sim_ball(0));
 
       const box = document.getElementById('gpxbox'), gname = document.getElementById('gpxname'), gtext = document.getElementById('gpxtext'), gmsg = document.getElementById('gpxmsg');
       let lastFile = '';

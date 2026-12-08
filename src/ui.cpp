@@ -255,6 +255,7 @@ lv_obj_t *hold_button(lv_obj_t *parent, int32_t x, int32_t y, int32_t w, int32_t
                       uint32_t fg, const char *text, uint32_t ms, void (*cb)(void *), void *user, lv_group_t *g)
 {
     lv_obj_t *b = button(parent, x, y, w, h, bg, 0, g);
+    lv_obj_add_flag(b, HOLD_ACTS);
     lv_obj_set_style_clip_corner(b, true, 0);
     auto *st = new HoldState{box(b, 0, 0, 0, h, fill), nullptr, ms, 0, cb, user, false};
     lv_obj_t *l = label(b, &tfield_font_12b, fg, text);

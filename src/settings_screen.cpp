@@ -246,6 +246,7 @@ void SettingsScreen::create(App *app)
             lv_label_set_long_mode(l, LV_LABEL_LONG_MODE_DOTS);
         }
         lv_obj_set_user_data(b, (void *)(intptr_t)i);
+        lv_obj_add_flag(b, HOLD_ACTS);
         // tocar: usar el modo; mantener apretado: configurarlo
         lv_obj_add_event_cb(
             b, [](lv_event_t *e) {
@@ -815,6 +816,8 @@ void SettingsScreen::sec_screen()
         t.act = [this] { app_->on_calibrate_touch(); };
     }
     add(NOTE, tr("Brillo bajo y apagado r\xC3\xA1pido son lo que m\xC3\xA1s alarga la bater\xC3\xAD" "a. La radio y el GPS gastan mucho menos que la pantalla encendida."));
+    add(NOTE, tr("Al apagarse, la pantalla queda bloqueada. Mant\xC3\xA9n la bola 1 s para bloquear o desbloquear; "
+                 "tambi\xC3\xA9n bloquea el candado del inicio."));
 }
 
 // ------------------------------------------------- estado del GPS (arriba de GPS y posición)
@@ -1328,6 +1331,12 @@ void SettingsScreen::sec_node()
     };
     Row &v = add(STATIC, "T-Field UI", "");
     v.text = [] { return std::string("v" TFIELD_VERSION); };
+    if (app_->on_connect_app) { // solo en la T-Deck (no se muestra lo que no funciona)
+        Row &b = add(ACTION, tr("App Meshtastic"), tr("Celular o PC por Bluetooth Â· reinicia"));
+        b.text = [] { return std::string(tr("Conectar")); };
+        b.confirm = true;
+        b.act = [this] { app_->connect_app(); };
+    }
 }
 
 void SettingsScreen::sec_radio()

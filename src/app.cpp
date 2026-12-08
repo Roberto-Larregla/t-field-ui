@@ -69,6 +69,10 @@ void App::hide_splash()
 
 lv_group_t *App::active_group() const
 {
+    if (connect_) // la conexión con la app y el bloqueo tapan todo
+        return connect_group_;
+    if (lock_)
+        return lock_group_;
     if (sos_overlay_ && !lv_obj_has_flag(sos_overlay_, LV_OBJ_FLAG_HIDDEN))
         return sos_group_;
     switch (current_) {
@@ -216,6 +220,7 @@ void App::set_status(const Status &s)
     }
     home.set_status(status_);
     messages_screen.set_status(status_);
+    refresh_lock();
     if (settings_.msg_keep_days && status_.epoch && status_.epoch - last_purge_ >= 600) {
         last_purge_ = status_.epoch;
         purge_old_messages();
@@ -496,6 +501,7 @@ void App::set_track(const Track &t)
     restat_track();
     map_screen.set_track(t);
     home.set_recording(t.recording);
+    refresh_lock();
 }
 
 void App::restat_track()
@@ -590,6 +596,7 @@ bool App::recover_track(const std::string &csv)
     recovered_ = true;
     map_screen.set_track(track_);
     home.set_recording(track_.recording);
+    refresh_lock();
     return true;
 }
 
@@ -615,6 +622,7 @@ void App::start_recording()
     }
     map_screen.set_track(track_);
     home.set_recording(track_.recording);
+    refresh_lock();
     if (on_recording)
         on_recording(true);
 }
@@ -625,6 +633,7 @@ void App::stop_recording()
     flush_backup();
     map_screen.set_track(track_);
     home.set_recording(track_.recording);
+    refresh_lock();
     if (on_recording)
         on_recording(false);
 }
@@ -634,6 +643,7 @@ void App::resume_recording()
     track_.recording = true;
     map_screen.set_track(track_);
     home.set_recording(track_.recording);
+    refresh_lock();
     if (on_recording)
         on_recording(true);
 }
@@ -664,6 +674,7 @@ void App::add_track_point(const TrackPoint &p)
         flush_backup();
     map_screen.set_track(track_);
     home.set_recording(track_.recording);
+    refresh_lock();
 }
 
 // archivo para una ruta, distinto del de cualquier otra ruta guardada
@@ -803,6 +814,7 @@ std::string App::save_track(const std::string &name, const std::string &note)
         on_delete_file(TRACK_BACKUP); // el respaldo ya no hace falta
     map_screen.set_track(track_);
     home.set_recording(track_.recording);
+    refresh_lock();
     return file;
 }
 
@@ -921,6 +933,7 @@ void App::discard_track()
         on_delete_file(TRACK_BACKUP);
     map_screen.set_track(track_);
     home.set_recording(track_.recording);
+    refresh_lock();
 }
 
 std::string App::next_point_name() const
@@ -1167,6 +1180,7 @@ void App::trigger_sos()
         },
         (uint32_t)settings_.sos_every_min * 60u * 1000u, this);
     show_sos(true);
+    refresh_lock();
 }
 
 void App::sos_ack(uint32_t num)
@@ -1195,6 +1209,7 @@ void App::cancel_sos()
         on_sos(false, tr("SOS cancelado ") + status_.short_name + " " + now_hhmm(), sos_chats_, direct);
     sos_acks_.clear();
     show_sos(false);
+    refresh_lock();
 }
 
 std::vector<Recipient> App::share_recipients() const
@@ -1604,6 +1619,10 @@ bool App::handle_key(uint32_t key)
         hide_splash();
         return true;
     }
+    if (connect_) // conexión con la app: solo la bola (Enter) sobre "Mantén para volver"
+        return key != LV_KEY_ENTER;
+    if (lock_) // bloqueada: ninguna tecla hace nada (se desbloquea manteniendo la bola)
+        return true;
     lv_obj_t *focused0 = lv_group_get_focused(active_group());
     bool in_text = focused0 && lv_obj_check_type(focused0, &lv_textarea_class);
     if (key == KEY_DIACRITIC) { // Shift+$ en la T-Deck
@@ -1787,6 +1806,17 @@ void App::rebuild_ui()
     build_sos();
     if (splash_) // al arrancar con tema oscuro o en inglés: la pantalla de arranque, igual
         show_splash();
+    if (lock_) { // bloqueada (el tema de noche cambia solo): con los colores nuevos
+        lv_obj_delete(lock_);
+        lv_group_delete(lock_group_);
+        lock_ = nullptr;
+        build_lock();
+    }
+    if (connect_) {
+        lv_obj_delete(connect_);
+        connect_ = nullptr;
+        build_connect();
+    }
 
     // los datos, de nuevo a las pantallas
     home.set_quick(quick_);
@@ -1800,6 +1830,7 @@ void App::rebuild_ui()
     map_screen.set_waypoints(waypoints_);
     map_screen.set_track(track_);
     home.set_recording(track_.recording);
+    refresh_lock();
     map_screen.set_saved_tracks(saved_tracks_);
     team_screen.show_all(team_all);
     messages_screen.current = chat;
@@ -2027,6 +2058,7 @@ void App::publish_chats()
         std::stable_partition(view.begin(), view.end(), [this](const Chat &c) { return is_team_chat(c); });
     home.set_chats(view);
     messages_screen.set_chats(view);
+    refresh_lock();
 }
 
 // ------------------------------------------------------- canal privado

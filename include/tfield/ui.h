@@ -45,6 +45,9 @@ void focus_style(lv_obj_t *o);
 // Con teclado (que no informa "tecla mantenida"): Enter 3 veces en menos de 2 s.
 lv_obj_t *hold_button(lv_obj_t *parent, int32_t x, int32_t y, int32_t w, int32_t h, uint32_t bg, uint32_t fill,
                       uint32_t fg, const char *text, uint32_t ms, void (*cb)(void *), void *user, lv_group_t *g);
+// Marca de lo que hace algo al mantenerlo apretado (botón SOS, respuestas rápidas, modos):
+// mantener la bola sobre eso no bloquea la pantalla.
+constexpr lv_obj_flag_t HOLD_ACTS = LV_OBJ_FLAG_USER_1;
 
 // Limita un cuadro de texto a max_bytes en UTF-8 (lo que se escribe de más no entra).
 void limit_bytes(lv_obj_t *textarea, uint32_t max_bytes);
