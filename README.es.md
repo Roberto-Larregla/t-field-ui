@@ -6,8 +6,8 @@
 
 [English](README.md) · **Español**
 
-[![Pruebas](https://github.com/Roberto-Larregla/t-field-ui/actions/workflows/pruebas-t-field-ui.yml/badge.svg)](https://github.com/Roberto-Larregla/t-field-ui/actions/workflows/pruebas-t-field-ui.yml)
-[![Firmware](https://github.com/Roberto-Larregla/t-field-ui/actions/workflows/firmware-t-field-ui.yml/badge.svg)](https://github.com/Roberto-Larregla/t-field-ui/actions/workflows/firmware-t-field-ui.yml)
+[![Pruebas](https://github.com/Roberto-Larregla/t-field-ui/actions/workflows/pruebas-t-field.yml/badge.svg)](https://github.com/Roberto-Larregla/t-field-ui/actions/workflows/pruebas-t-field.yml)
+[![Firmware](https://github.com/Roberto-Larregla/t-field-ui/actions/workflows/firmware-t-field.yml/badge.svg)](https://github.com/Roberto-Larregla/t-field-ui/actions/workflows/firmware-t-field.yml)
 
 Interfaz de terreno para la **LILYGO T-Deck Plus** con **Meshtastic**: mensajes, mapa con coordenadas UTM, rutas GPX, seguimiento del equipo y SOS. Reemplaza la interfaz de pantalla estándar de Meshtastic y funciona con cualquier otro nodo Meshtastic, la app del teléfono y los repetidores.
 
@@ -77,7 +77,7 @@ T-Field UI se compila con ese commit.
 Abre `platformio.ini` (en la carpeta `firmware`) y busca la sección `[device-ui_base]`. Reemplaza la línea que empieza con `https://github.com/meshtastic/device-ui/archive/` por:
 
 ```ini
-	https://github.com/Roberto-Larregla/device-ui/archive/25690c07d3b4c82286c3dd4da86df68b0a081b73.zip
+	https://github.com/Roberto-Larregla/device-ui/archive/129ed9dfc5fb1fa13c19d3230a2b610f02324599.zip
 ```
 
 Deja la tabulación al comienzo de la línea. Nada más cambia en el firmware: la radio, la malla, el GPS y el cifrado siguen siendo los de Meshtastic.
@@ -145,7 +145,7 @@ Ajustes es la ficha 4 del inicio (o la tecla `4`).
 
 - `include/tfield/`, `src/`: la interfaz (C++17, LVGL 9). No sabe nada de Meshtastic: un adaptador llena sus datos (`set_team`, `add_message`, `set_position`…) y responde a sus ganchos (`on_send_text`, `on_sos`, `on_settings`, `on_save_file`…).
 - El adaptador es [`TFieldView`](https://github.com/Roberto-Larregla/device-ui/blob/master/source/graphics/TFT/TFieldView.cpp), en el fork de device-ui. El `library.json` del fork fija el commit de T-Field UI que usa.
-- `sim/` y `tests/`: un simulador y pruebas automáticas, con CMake. Corren en cada push ([Pruebas](https://github.com/Roberto-Larregla/t-field-ui/actions/workflows/pruebas-t-field-ui.yml)). [Firmware](https://github.com/Roberto-Larregla/t-field-ui/actions/workflows/firmware-t-field-ui.yml) compila el firmware de la T-Deck con el código actual; con una etiqueta `vX.Y` (o al lanzarlo a mano con la versión) publica además la versión en [Releases](https://github.com/Roberto-Larregla/t-field-ui/releases) con su `.factory.bin`. [Simulador web](https://github.com/Roberto-Larregla/t-field-ui/actions/workflows/simulador-t-field-ui.yml) deja el simulador del navegador en la rama `simulador`.
+- `sim/` y `tests/`: un simulador y pruebas automáticas, con CMake. Corren en cada push ([Pruebas](https://github.com/Roberto-Larregla/t-field-ui/actions/workflows/pruebas-t-field.yml)). [Firmware](https://github.com/Roberto-Larregla/t-field-ui/actions/workflows/firmware-t-field.yml) compila el firmware de la T-Deck con el código actual; con una etiqueta `vX.Y` (o al lanzarlo a mano con la versión) publica además la versión en [Releases](https://github.com/Roberto-Larregla/t-field-ui/releases) con su `.factory.bin`. [Simulador web](https://github.com/Roberto-Larregla/t-field-ui/actions/workflows/simulador-t-field.yml) deja el simulador del navegador en la rama `simulador`.
 - Límites pensados para la T-Deck (ESP32-S3, 8 MB de PSRAM): 60 mensajes por chat y 600 en total, rastro de 200 puntos por compañero, 10 teselas del mapa base en memoria. Solo se redibuja lo que cambia.
 
 <details>
