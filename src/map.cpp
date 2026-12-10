@@ -2315,6 +2315,7 @@ static lv_obj_t *dlg_textarea(lv_obj_t *parent, int32_t x, int32_t y, int32_t w,
     lv_obj_set_style_pad_ver(ta, 3, 0);
     lv_obj_set_style_shadow_width(ta, 0, 0);
     lv_obj_set_style_outline_width(ta, 0, LV_STATE_FOCUS_KEY);
+    edit_field(ta);
     return ta;
 }
 
@@ -2469,6 +2470,7 @@ void MapScreen::open_dialog(DlgKind kind, uint32_t id)
     show(dlg_, true);
     lv_obj_move_foreground(dlg_);
     lv_group_focus_obj(dlg_name_);
+    begin_edit(dlg_name_); // se abrió para ponerle nombre: listo para escribir
     app_->refresh_input_group();
 }
 

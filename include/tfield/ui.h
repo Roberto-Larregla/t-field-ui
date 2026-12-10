@@ -52,6 +52,15 @@ constexpr lv_obj_flag_t HOLD_ACTS = LV_OBJ_FLAG_USER_1;
 // Limita un cuadro de texto a max_bytes en UTF-8 (lo que se escribe de más no entra).
 void limit_bytes(lv_obj_t *textarea, uint32_t max_bytes);
 
+// Cuadro de texto que se "edita" solo a propósito: con el foco encima (borde azul) no hay cursor
+// y Borrar vuelve atrás; tocarlo, apretar la bola sobre él o empezar a escribir lo pone a
+// escribir (aparece el cursor y Borrar borra). Salir del cuadro o Enter lo dejan de nuevo quieto.
+// El estado es LV_STATE_EDITED del propio cuadro.
+void edit_field(lv_obj_t *textarea);
+void begin_edit(lv_obj_t *textarea, bool to_end = true);
+void end_edit(lv_obj_t *textarea);
+bool editing(lv_obj_t *obj); // un cuadro de texto escribiéndose
+
 // Reconstruye un grupo con estos objetos y deja el foco donde estaba (si sigue en la lista).
 void regroup(lv_group_t *g, const std::vector<lv_obj_t *> &objs);
 

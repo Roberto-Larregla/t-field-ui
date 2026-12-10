@@ -1,5 +1,5 @@
-// Bloqueo de pantalla y conexión con la app Meshtastic por Bluetooth: dos pantallas que tapan
-// todo (en la capa de arriba de LVGL) y no dejan pasar las teclas a lo de atrás.
+// Bloqueo de pantalla y el aviso de que se apaga el Bluetooth: dos pantallas que tapan todo (en
+// la capa de arriba de LVGL) y no dejan pasar las teclas a lo de atrás.
 #include "tfield/app.h"
 #include "tfield/i18n.h"
 #include "tfield/ui.h"
@@ -8,7 +8,7 @@
 
 LV_IMAGE_DECLARE(tfield_topo_antuco);      // el volcán Antuco, como el arranque
 LV_IMAGE_DECLARE(tfield_picto_lock_big);   // candado de la pantalla de bloqueo
-LV_IMAGE_DECLARE(tfield_picto_bluetooth);  // pantalla de conexión con la app
+LV_IMAGE_DECLARE(tfield_picto_bluetooth);  // aviso: apagando el Bluetooth
 
 namespace tfield {
 
@@ -40,7 +40,7 @@ void wait_keys_release()
 // ------------------------------------------------------------------- bloqueo
 void App::lock()
 {
-    if (lock_ || connect_)
+    if (lock_ || bt_off_)
         return;
     build_lock();
     refresh_lock();
@@ -69,8 +69,8 @@ void App::trackball_hold(bool pressed)
         lv_timer_delete(hold_timer_);
         hold_timer_ = nullptr;
     }
-    if (!pressed || connect_)
-        return; // la pantalla de conexión tiene su propio botón que se mantiene
+    if (!pressed || bt_off_)
+        return; // apagando el Bluetooth: no hay nada que bloquear
     if (!lock_) {
         // sobre algo que hace otra cosa al mantenerlo (SOS, respuestas rápidas, modos), no
         lv_group_t *g = active_group();
@@ -236,99 +236,32 @@ void App::refresh_lock()
     ui::show(lock_more_, more > 0);
 }
 
-// --------------------------------------------------- conexión con la app
-void App::connect_app()
+// ------------------------------------------------ apagando el Bluetooth
+void App::show_bluetooth_off()
 {
-    if (on_connect_app)
-        on_connect_app();
-}
-
-void App::show_connect(uint32_t pin, const std::string &ble_name, bool rebooting)
-{
-    unlock(); // la conexión va por encima de todo
-    connect_pin_ = pin;
-    connect_name_ = ble_name;
-    connect_rebooting_ = rebooting;
-    if (connect_) {
-        lv_obj_delete(connect_);
-        connect_ = nullptr;
+    unlock(); // va por encima de todo
+    if (bt_off_) {
+        lv_obj_delete(bt_off_);
+        bt_off_ = nullptr;
     }
-    build_connect();
+    build_bluetooth_off();
     refresh_input_group();
 }
 
-void App::build_connect()
+void App::build_bluetooth_off()
 {
-    if (connect_group_)
-        lv_group_delete(connect_group_);
-    connect_group_ = lv_group_create();
-    connect_ = box(lv_layer_top(), 0, 0, SCREEN_W, SCREEN_H, col::BG);
-    lv_obj_add_flag(connect_, LV_OBJ_FLAG_CLICKABLE);
-    topo(connect_, &tfield_topo_antuco);
-
-    lv_obj_set_pos(tinted(connect_, &tfield_picto_bluetooth, col::BLUE), 12, 10);
-    lv_obj_set_pos(label(connect_, &tfield_font_14b, col::INK, tr("Conexi\xC3\xB3n con la app")), 60, 12);
-    lv_obj_set_pos(label(connect_, &tfield_font_12, col::INK2, tr("Meshtastic \xC2\xB7 Bluetooth")), 60, 31);
-
-    if (!connect_pin_) { // saliendo: la T-Deck se reinicia y vuelve T-Field con el Bluetooth apagado
-        lv_obj_t *r = label(connect_, &tfield_font_14b, col::INK, tr("Volviendo a T-Field\xE2\x80\xA6"));
-        align(r, LV_ALIGN_TOP_MID, 0, 100);
-        lv_obj_t *r2 = label(connect_, &tfield_font_12, col::INK2, tr("La T-Deck se reinicia con el Bluetooth apagado."));
-        align(r2, LV_ALIGN_TOP_MID, 0, 124);
-        return;
-    }
-
-    // el PIN, grande
-    lv_obj_t *pin_box = box(connect_, 0, 0, 220, 70, col::SURF);
-    lv_obj_set_style_radius(pin_box, 10, 0);
-    border(pin_box, col::LINE, 1);
-    align(pin_box, LV_ALIGN_TOP_MID, 0, 56);
-    lv_obj_t *pl = label(pin_box, &tfield_font_12b, col::INK2, "PIN");
-    align(pl, LV_ALIGN_TOP_MID, 0, 4);
-    char buf[16];
-    snprintf(buf, sizeof(buf), "%03u %03u", (unsigned)(connect_pin_ / 1000 % 1000), (unsigned)(connect_pin_ % 1000));
-    lv_obj_t *pin = label(pin_box, &tfield_font_48b, col::BLUE, buf);
-    align(pin, LV_ALIGN_TOP_MID, 0, 22);
-
-    // qué buscar en la app: el nombre Bluetooth (nombre corto y el final de la MAC)
-    lv_obj_t *col_ = box(connect_, 12, 132, SCREEN_W - 24, 60, col::BG);
-    lv_obj_set_style_bg_opa(col_, LV_OPA_TRANSP, 0);
-    lv_obj_set_flex_flow(col_, LV_FLEX_FLOW_COLUMN);
-    lv_obj_set_flex_align(col_, LV_FLEX_ALIGN_START, LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
-    lv_obj_set_style_pad_row(col_, 3, 0);
-    std::string how;
-    if (!connect_name_.empty())
-        how = std::string(tr("En la app Meshtastic, conecta \xC2\xAB")) + connect_name_ + tr("\xC2\xBB y escribe este PIN.");
-    else
-        how = tr("En la app Meshtastic, conecta esta T-Deck y escribe este PIN.");
-    for (int k = 0; k < 2; k++) {
-        lv_obj_t *l = label(col_, k ? &tfield_font_12 : &tfield_font_12b, k ? col::INK2 : col::INK,
-                            k ? tr("O la app web en el PC, con Chrome o Edge.") : how.c_str());
-        lv_obj_set_width(l, SCREEN_W - 24);
-        lv_label_set_long_mode(l, LV_LABEL_LONG_MODE_WRAP);
-        lv_obj_set_style_text_align(l, LV_TEXT_ALIGN_CENTER, 0);
-    }
-
-    if (connect_rebooting_) { // entrando: el PIN se ve antes del reinicio, para tenerlo a mano
-        lv_obj_t *r = label(connect_, &tfield_font_12b, col::INK2, tr("Reiniciando la T-Deck\xE2\x80\xA6"));
-        align(r, LV_ALIGN_BOTTOM_MID, 0, -16);
-        return;
-    }
-    // volver: mantener el botón (con el dedo o la bola)
-    hold_button(
-        connect_, 12, SCREEN_H - 42, SCREEN_W - 24, 34, col::SURF, col::BLUE_BG, col::INK,
-        tr("Mant\xC3\xA9n para volver a T-Field"), 2000,
-        [](void *p) {
-            lv_async_call( // fuera del evento del botón, que se borra
-                [](void *p) {
-                    auto *a = static_cast<App *>(p);
-                    a->show_connect(0, "", true);
-                    if (a->on_leave_connect)
-                        a->on_leave_connect();
-                },
-                p);
-        },
-        this, connect_group_);
+    if (bt_off_group_)
+        lv_group_delete(bt_off_group_);
+    bt_off_group_ = lv_group_create(); // vacío: las teclas no hacen nada mientras se reinicia
+    bt_off_ = box(lv_layer_top(), 0, 0, SCREEN_W, SCREEN_H, col::BG);
+    lv_obj_add_flag(bt_off_, LV_OBJ_FLAG_CLICKABLE);
+    topo(bt_off_, &tfield_topo_antuco);
+    lv_obj_t *icon = tinted(bt_off_, &tfield_picto_bluetooth, col::INK2);
+    align(icon, LV_ALIGN_TOP_MID, 0, 56);
+    lv_obj_t *r = label(bt_off_, &tfield_font_14b, col::INK, tr("Apagando el Bluetooth\xE2\x80\xA6"));
+    align(r, LV_ALIGN_TOP_MID, 0, 110);
+    lv_obj_t *r2 = label(bt_off_, &tfield_font_12, col::INK2, tr("La T-Deck se reinicia y vuelve T-Field."));
+    align(r2, LV_ALIGN_TOP_MID, 0, 134);
 }
 
 } // namespace tfield

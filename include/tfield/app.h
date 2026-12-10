@@ -98,6 +98,7 @@ class MessagesScreen {
     // force: rehacer aunque no haya cambiado nada (p. ej. un mensaje editado)
     void refresh_conversation(bool force = true);
     void focus_input();
+    lv_obj_t *input() const { return input_; }
     std::string draft() const;                 // lo escrito sin enviar (sobrevive a rehacer la pantalla)
     void set_draft(const std::string &text);
     lv_obj_t *conversation() const { return conv_; }
@@ -502,17 +503,11 @@ class App {
     static constexpr uint32_t LOCK_HOLD_MS = 1000;
     // el adaptador: bloqueada, la pantalla se apaga a los 10 s y los toques no la despiertan
     std::function<void(bool locked)> on_lock;
-    // Conexión con la app Meshtastic por Bluetooth (también la app web en Chrome o Edge).
-    // Meshtastic no deja usar la pantalla y la app a la vez: la T-Deck se reinicia con Bluetooth
-    // y un PIN al azar, y T-Field muestra solo la pantalla de conexión hasta volver (otro reinicio).
-    void connect_app();                     // Ajustes › Nodo › Conectar (llama a on_connect_app)
-    std::function<void()> on_connect_app;   // el adaptador: Bluetooth con PIN al azar y reinicio
-    std::function<void()> on_leave_connect; // el adaptador: Bluetooth apagado y reinicio
-    // La pantalla de conexión con el PIN (al arrancar con Bluetooth, o mientras se reinicia para
-    // eso: rebooting). ble_name: el nombre con que aparece en la app ("EQ1_3f2a"; vacío si no se sabe).
-    // pin 0: saliendo ("Volviendo a T-Field…", la T-Deck se reinicia sin Bluetooth)
-    void show_connect(uint32_t pin, const std::string &ble_name, bool rebooting = false);
-    bool connecting() const { return connect_ != nullptr; }
+    // T-Field no usa el Bluetooth: Meshtastic no deja usar la pantalla con el Bluetooth encendido
+    // (no le pasa ni mensajes ni posiciones). Si la radio arranca con él encendido, el adaptador lo
+    // apaga (la T-Deck se reinicia) y mientras tanto se ve esta pantalla.
+    void show_bluetooth_off();
+    bool bluetooth_off_shown() const { return bt_off_ != nullptr; }
     // SOS
     void trigger_sos();
     void cancel_sos();
@@ -655,13 +650,10 @@ class App {
     lv_timer_t *hold_timer_ = nullptr;
     void build_lock();
     void refresh_lock();
-    // conexión con la app (lock.cpp)
-    lv_obj_t *connect_ = nullptr;
-    lv_group_t *connect_group_ = nullptr;
-    uint32_t connect_pin_ = 0;
-    std::string connect_name_;
-    bool connect_rebooting_ = false;
-    void build_connect();
+    // apagando el Bluetooth (lock.cpp)
+    lv_obj_t *bt_off_ = nullptr;
+    lv_group_t *bt_off_group_ = nullptr;
+    void build_bluetooth_off();
     bool ui_busy() const;     // algo a medio escribir: el cambio automático de tema espera
     bool look_pending_ = false;
 };

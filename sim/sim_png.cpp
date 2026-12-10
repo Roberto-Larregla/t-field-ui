@@ -124,12 +124,8 @@ int main(int argc, char **argv)
         app.lock();
         render(out + "/bloqueo_leido.raw");
         app.unlock();
-        app.show_connect(482915, "EQ1_3f2a");
-        render(out + "/conectar_app.raw");
-        app.show_connect(482915, "EQ1_3f2a", true);
-        render(out + "/conectar_reinicio.raw");
-        app.show_connect(0, "", true);
-        render(out + "/conectar_salir.raw");
+        app.show_bluetooth_off();
+        render(out + "/bluetooth_apagando.raw");
         return 0;
     }
     // TFIELD_VACIAS=1: solo las pantallas vacías (sin puntos, rutas, mensajes ni nodos)

@@ -201,6 +201,7 @@ void MessagesScreen::create(App *app)
     lv_obj_set_style_outline_width(input_, 0, LV_STATE_FOCUS_KEY);
     lv_obj_add_event_cb(input_, on_text, LV_EVENT_VALUE_CHANGED, this);
     lv_obj_add_event_cb(input_, on_send, LV_EVENT_READY, this);
+    edit_field(input_);
     counter_ = label(comp, &tfield_font_12, col::INK2, "0/200");
     lv_obj_set_width(counter_, 40);
     lv_obj_set_style_text_align(counter_, LV_TEXT_ALIGN_RIGHT, 0);

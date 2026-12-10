@@ -69,8 +69,8 @@ void App::hide_splash()
 
 lv_group_t *App::active_group() const
 {
-    if (connect_) // la conexión con la app y el bloqueo tapan todo
-        return connect_group_;
+    if (bt_off_) // el aviso del Bluetooth y el bloqueo tapan todo
+        return bt_off_group_;
     if (lock_)
         return lock_group_;
     if (sos_overlay_ && !lv_obj_has_flag(sos_overlay_, LV_OBJ_FLAG_HIDDEN))
@@ -117,6 +117,8 @@ void App::go(const View &v, bool restoring)
     bool same = cur.id == v.id && cur.node == v.node && cur.section == v.section && (v.chat.empty() || cur.chat == v.chat);
     if (same && !restoring)
         return;
+    if (lv_group_t *g = active_group()) // lo que se escribía en la pantalla que se deja queda quieto
+        ui::end_edit(lv_group_get_focused(g));
     if (v.id == ScreenId::QuickReplies && cur.id != ScreenId::QuickReplies)
         quick_parent_ = cur; // Respuestas rápidas cuelga de donde se abrió (Mensajes o Ajustes)
     current_ = v.id;
@@ -1619,23 +1621,41 @@ bool App::handle_key(uint32_t key)
         hide_splash();
         return true;
     }
-    if (connect_) // conexión con la app: solo la bola (Enter) sobre "Mantén para volver"
-        return key != LV_KEY_ENTER;
+    if (bt_off_) // apagando el Bluetooth: se reinicia enseguida
+        return true;
     if (lock_) // bloqueada: ninguna tecla hace nada (se desbloquea manteniendo la bola)
         return true;
     lv_obj_t *focused0 = lv_group_get_focused(active_group());
     bool in_text = focused0 && lv_obj_check_type(focused0, &lv_textarea_class);
+    // Un cuadro de texto con el foco está "quieto" (sin cursor) hasta que se lo toca, se aprieta
+    // la bola sobre él o se empieza a escribir: recién ahí las teclas escriben y borran.
+    bool editing = ui::editing(focused0);
+    bool printable = key >= 32 && key != 127 && key < 0x110000;
     if (key == KEY_DIACRITIC) { // Shift+$ en la T-Deck
-        if (in_text)
+        if (in_text) {
+            ui::begin_edit(focused0);
             rotate_accent(focused0);
+        }
         return true;
     }
-    // el teclado de la T-Deck no tiene Esc (y la pantalla no tiene botón Esc): Borrar fuera de
-    // un cuadro de texto es "volver", y también con el cuadro vacío, para no quedar atrapado
-    // al entrar a Mensajes o a una sección de Ajustes con el cursor en un cuadro. En los
-    // diálogos del mapa no: ahí volver descarta el punto o la ruta.
+    if (in_text && !editing) {
+        if (key == LV_KEY_ENTER) { // la bola sobre el cuadro: a escribir
+            ui::begin_edit(focused0);
+            return true;
+        }
+        if (key == LV_KEY_LEFT || key == LV_KEY_RIGHT)
+            return true; // no mueve un cursor que no se ve
+        // en los diálogos del mapa Borrar nunca vuelve (descartaría el punto o la ruta): borra
+        if (printable || (key == LV_KEY_BACKSPACE && current_ == ScreenId::Map)) {
+            ui::begin_edit(focused0);
+            editing = true;
+        }
+    }
+    // el teclado de la T-Deck no tiene Esc (y la pantalla no tiene botón Esc): Borrar es "volver"
+    // salvo escribiendo en un cuadro de texto; también con el cuadro vacío, para no quedar
+    // atrapado. En los diálogos del mapa no: ahí volver descarta el punto o la ruta.
     if (key == LV_KEY_BACKSPACE &&
-        (!in_text || (current_ != ScreenId::Map && lv_textarea_get_text(focused0)[0] == '\0')))
+        (!editing || (current_ != ScreenId::Map && lv_textarea_get_text(focused0)[0] == '\0')))
         key = LV_KEY_ESC;
     if (key == LV_KEY_ESC) {
         if (sos_overlay_ && !lv_obj_has_flag(sos_overlay_, LV_OBJ_FLAG_HIDDEN)) {
@@ -1651,7 +1671,8 @@ bool App::handle_key(uint32_t key)
     }
     lv_obj_t *focused = lv_group_get_focused(active_group());
     bool typing = focused && lv_obj_check_type(focused, &lv_textarea_class);
-    bool multiline = typing && !lv_textarea_get_one_line(focused); // en una línea, ↑/↓ salen del cuadro
+    // escribiendo en varias líneas, ↑/↓ mueven el cursor; si no, salen del cuadro
+    bool multiline = typing && ui::editing(focused) && !lv_textarea_get_one_line(focused);
     // sobre el mapa, en "modo mover" (o con la regla), las flechas y la bola mueven el mapa
     bool on_map = current_ == ScreenId::Map && focused == map_screen.view && map_screen.pan_mode();
     // en Mensajes, ↑/↓ también recorren la conversación (los mensajes anteriores)
@@ -1682,8 +1703,10 @@ bool App::handle_key(uint32_t key)
         return true;
     }
     // en Mensajes, escribir lleva directo al cuadro de texto
-    if (current_ == ScreenId::Messages && !typing && key >= 32 && key != 127)
+    if (current_ == ScreenId::Messages && !typing && printable) {
         messages_screen.focus_input();
+        ui::begin_edit(messages_screen.input());
+    }
     return false;
 }
 
@@ -1812,10 +1835,10 @@ void App::rebuild_ui()
         lock_ = nullptr;
         build_lock();
     }
-    if (connect_) {
-        lv_obj_delete(connect_);
-        connect_ = nullptr;
-        build_connect();
+    if (bt_off_) {
+        lv_obj_delete(bt_off_);
+        bt_off_ = nullptr;
+        build_bluetooth_off();
     }
 
     // los datos, de nuevo a las pantallas

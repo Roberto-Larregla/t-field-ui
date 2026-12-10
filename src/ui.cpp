@@ -212,6 +212,52 @@ void limit_bytes(lv_obj_t *ta, uint32_t max_bytes)
         LV_EVENT_INSERT, (void *)(uintptr_t)max_bytes);
 }
 
+void edit_field(lv_obj_t *ta)
+{
+    // el cursor solo se ve escribiendo
+    lv_obj_set_style_opa(ta, LV_OPA_TRANSP, LV_PART_CURSOR);
+    lv_obj_set_style_opa(ta, LV_OPA_COVER, LV_PART_CURSOR | LV_STATE_EDITED);
+    lv_obj_add_event_cb(
+        ta, [](lv_event_t *e) {
+            lv_obj_t *t = (lv_obj_t *)lv_event_get_current_target(e);
+            switch (lv_event_get_code(e)) {
+            case LV_EVENT_CLICKED: { // con el dedo: a escribir (con la bola lo hace App::handle_key)
+                lv_indev_t *in = lv_indev_active();
+                if (in && lv_indev_get_type(in) == LV_INDEV_TYPE_POINTER)
+                    begin_edit(t, false); // el cursor queda donde se tocó
+                break;
+            }
+            case LV_EVENT_DEFOCUSED:
+            case LV_EVENT_READY:
+                end_edit(t);
+                break;
+            default:
+                break;
+            }
+        },
+        LV_EVENT_ALL, nullptr);
+}
+
+void begin_edit(lv_obj_t *ta, bool to_end)
+{
+    if (ta && lv_obj_check_type(ta, &lv_textarea_class) && !lv_obj_has_state(ta, LV_STATE_EDITED)) {
+        lv_obj_add_state(ta, LV_STATE_EDITED);
+        if (to_end) // con el teclado se sigue escribiendo al final
+            lv_textarea_set_cursor_pos(ta, LV_TEXTAREA_CURSOR_LAST);
+    }
+}
+
+void end_edit(lv_obj_t *ta)
+{
+    if (ta && lv_obj_has_state(ta, LV_STATE_EDITED))
+        lv_obj_remove_state(ta, LV_STATE_EDITED);
+}
+
+bool editing(lv_obj_t *obj)
+{
+    return obj && lv_obj_check_type(obj, &lv_textarea_class) && lv_obj_has_state(obj, LV_STATE_EDITED);
+}
+
 void regroup(lv_group_t *g, const std::vector<lv_obj_t *> &objs)
 {
     uint32_t n = lv_group_get_obj_count(g);

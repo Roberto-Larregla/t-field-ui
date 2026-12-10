@@ -181,70 +181,51 @@ APP_TEST(bloqueada_cambia_el_tema)
     CHECK(!app->locked());
 }
 
-// Ajustes › Nodo: "App Meshtastic" solo donde hay Bluetooth (el adaptador pone el gancho), y pide
-// confirmación porque reinicia
-APP_TEST(ajustes_conectar_a_la_app)
+// T-Field no ofrece conectar por Bluetooth: Ajustes › Nodo no tiene esa opción
+APP_TEST(sin_opcion_bluetooth)
 {
     app->show_settings_section(SettingsScreen::S_NODE);
     th::tick(30);
     CHECK(!th::visible_text(tr("App Meshtastic")));
-    app->back();
-
-    int asked = 0;
-    app->on_connect_app = [&asked] {
-        asked++;
-        app->show_connect(482915, "EQ1_3f2a", true);
-    };
-    app->show_settings_section(SettingsScreen::S_NODE);
-    th::tick(30);
-    lv_obj_t *row = by_label(app->settings_screen.group, tr("App Meshtastic"));
-    CHECK(row != nullptr);
-    if (!row)
-        return;
-    lv_group_focus_obj(row);
-    th::key(LV_KEY_ENTER);
-    CHECK_EQ(asked, 0); // primero confirma
-    th::key(LV_KEY_ENTER);
-    CHECK_EQ(asked, 1);
-    CHECK(app->connecting());
-    CHECK(th::visible_text("482 915"));
-    CHECK(th::visible_text("EQ1_3f2a"));
-    CHECK(th::visible_text(tr("Reiniciando la T-Deck\xE2\x80\xA6")));
+    CHECK(!th::visible_text(tr("Conectar")));
 }
 
-// La pantalla de conexión: el PIN y el nombre; nada la tapa ni la cierra salvo mantener "volver"
-APP_TEST(pantalla_de_conexion)
+// Si la radio arranca con el Bluetooth encendido, el adaptador lo apaga y se ve el aviso: tapa
+// todo, no se bloquea y las teclas no hacen nada mientras la T-Deck se reinicia
+APP_TEST(aviso_apagando_bluetooth)
 {
-    int left = 0;
-    app->on_leave_connect = [&left] { left++; };
-    app->lock(); // al arrancar con Bluetooth: va por encima de todo, sin bloqueo
-    app->show_connect(7042, "EQ1_3f2a");
+    app->lock();
+    app->show_bluetooth_off();
     th::tick(30);
-    CHECK(app->connecting());
+    CHECK(app->bluetooth_off_shown());
     CHECK(!app->locked());
-    CHECK(th::visible_text("007 042")); // seis cifras, siempre
-    CHECK(th::visible_text(tr("Mant\xC3\xA9n para volver a T-Field")));
+    CHECK(th::visible_text(tr("Apagando el Bluetooth\xE2\x80\xA6")));
     th::kb('1');
     th::kb(LV_KEY_BACKSPACE);
     th::ball(LV_KEY_DOWN);
-    CHECK(app->connecting());
+    CHECK(app->bluetooth_off_shown());
     app->lock(); // la pantalla que se apaga no la bloquea
     CHECK(!app->locked());
     th::ball_press(1200); // ni la bola
     CHECK(!app->locked());
-    CHECK_EQ(left, 0);
-    th::ball_press(2300); // "Mantén para volver" (2 s)
-    th::tick(30);
-    CHECK_EQ(left, 1);
-    CHECK(th::visible_text(tr("Volviendo a T-Field\xE2\x80\xA6")));
-    CHECK(!th::visible_text("007 042"));
 }
 
-// Sin el nombre Bluetooth (no se sabe), igual dice qué hacer
-APP_TEST(pantalla_de_conexion_sin_nombre)
+// Ajustes › Nodo: el último reinicio que nadie pidió (lo informa el adaptador), con cuándo y cuántos
+APP_TEST(ajustes_ultimo_reinicio_inesperado)
 {
-    app->show_connect(123456, "");
+    app->show_settings_section(SettingsScreen::S_NODE);
     th::tick(30);
-    CHECK(th::visible_text("123 456"));
-    CHECK(th::visible_text(tr("En la app Meshtastic, conecta esta T-Deck y escribe este PIN.")));
+    CHECK(!th::visible_text(tr("\xC3\x9Altimo reinicio inesperado")));
+    app->back();
+    Status s = app->status();
+    s.restart_why = "falla del programa";
+    s.restart_epoch = s.epoch ? s.epoch - 3600 : 0;
+    s.restart_count = 3;
+    app->set_status(s);
+    app->show_settings_section(SettingsScreen::S_NODE);
+    th::tick(30);
+    for (int i = 0; i < 12; i++) // la fila está al final de la sección
+        th::kb(LV_KEY_DOWN);
+    th::tick(30);
+    CHECK(th::visible_text(tr("\xC3\x9Altimo reinicio inesperado")));
 }

@@ -26,9 +26,8 @@ The interface comes in **English and Spanish**, with a **light, dark or automati
 - **SOS:** sent on the channel and directly to each teammate, showing who received it.
 - **Settings:** four one-tap modes (Field, Saver, Night and Camp: brightness, screen timeout, keyboard light, theme and how often your position is sent); hold a mode to change what it sets, and change anything by hand and the mode shows as "custom". Below them, All settings: display (including touchscreen calibration, as in Meshtastic: tap the tip of an arrow in each corner), GPS (on top, the GPS status: satellites in use, 2D or 3D, accuracy, last reading, altitude, UTM position and HDOP/PDOP; how often your position and battery are sent), messages (with sound and tone), map, a private channel with encrypted invitations, SOS, node and time, and radio, with switches for yes/no options.
 - **Dark mode:** no glare at night, with the base map dimmed. On the T-Deck's IPS screen it doesn't save battery: the backlight does that.
-- **Keyboard and trackball:** everything works without touching the screen.
+- **Keyboard and trackball:** everything works without touching the screen. Backspace goes back; in a text box, only after you tap it, press the trackball on it or start typing (the cursor shows up): then it deletes.
 - **Screen lock:** when the screen turns off it comes back locked. Hold the trackball for a second (or tap the padlock on Home) to lock it, and hold it again to unlock. The lock screen shows the time, battery, GPS, a recording track or an active SOS, and the chats with new messages: who wrote and what they said. While locked, touches do nothing and only the keys and the trackball wake the screen, which turns off again after 10 s.
-- **Meshtastic app:** Settings › Node & time › Meshtastic app restarts the T-Deck with Bluetooth on and a new 6-digit PIN, picked at random, to use the Meshtastic app on a phone or the web app on a PC (Chrome or Edge). The screen shows the PIN and the name to look for; hold "Hold to return to T-Field" to go back (another restart).
 
 ## Installation
 
@@ -138,7 +137,8 @@ Settings is tile 4 on the home screen (or the `4` key).
 - **Sound:** in Settings › Messages choose what rings (all messages, direct messages only or nothing) and the tone, which plays as you pick it. It plays through the T-Deck's speaker; Meshtastic sets the volume. Shared waypoints don't ring.
 - **Private channel and shared waypoints:** the "Join" and "Show on map" buttons work between devices running T-Field UI. Other Meshtastic apps receive shared waypoints as standard waypoints.
 - **Direct messages** are end-to-end encrypted, so each device needs the other's public key, which it learns when the other device announces itself on the mesh. If you see "Key error", one of them doesn't have it or keeps an old one (this happens when the other device was reinstalled with a full erase): remove that node from the node list of the device holding the old key (with the Meshtastic app) and wait for it to announce itself again.
-- **Meshtastic app over Bluetooth:** Meshtastic doesn't let the screen and the app work at the same time, so while Bluetooth is on T-Field shows only the connection screen (messages, the map and the settings are in the app). On the T-Deck, Bluetooth and WiFi don't work together: connecting turns WiFi off.
+- **No Bluetooth:** T-Field doesn't use Bluetooth or the Meshtastic app: while Bluetooth is on, Meshtastic passes nothing to the screen. If the T-Deck starts with it on, T-Field turns it off and the T-Deck restarts.
+- **If it restarts on its own:** Settings › Node & time says why the last restart nobody asked for happened (software fault, watchdog, voltage drop, battery ran out or Meshtastic) and when.
 - **Track recording** asks the GPS for a fix every few seconds while it records, which uses more battery; the previous interval comes back when you stop.
 
 ## For developers

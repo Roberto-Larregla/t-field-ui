@@ -51,6 +51,7 @@ void QuickScreen::create(App *app)
         lv_obj_set_style_shadow_width(ta, 0, 0);
         lv_obj_set_style_outline_width(ta, 0, LV_STATE_FOCUS_KEY);
         lv_obj_add_event_cb(ta, on_change, LV_EVENT_VALUE_CHANGED, this);
+        edit_field(ta);
         lv_group_add_obj(group, ta);
         inputs_[i] = ta;
 
@@ -100,7 +101,7 @@ void QuickScreen::load(const QuickReplies &q)
     dirty_ = warned_ = false;
     set_text(status_, "");
     refresh();
-    lv_group_focus_obj(inputs_[0]); // listo para escribir
+    lv_group_focus_obj(inputs_[0]); // con el foco, pero sin escribir: Borrar vuelve atrás
 }
 
 bool QuickScreen::handle_esc()

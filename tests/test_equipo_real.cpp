@@ -120,23 +120,89 @@ APP_TEST(mensajes_borrar_con_cuadro_vacio_vuelve)
     CHECK(app->current() == ScreenId::Home);
 }
 
-// Ajustes › Nodo y hora abre con el cursor en "Nombre corto": Borrar borra aunque el cuadro esté
-// lleno y, con el cuadro vacío, vuelve sin dejar el nombre vacío
-APP_TEST(ajustes_borrar_con_cuadro_vacio_vuelve)
+// Ajustes › Nodo y hora abre con el foco en "Nombre corto", pero sin escribir: Borrar vuelve
+// atrás sin tocar el nombre (antes lo borraba letra por letra y no había cómo salir)
+APP_TEST(ajustes_borrar_sin_escribir_vuelve)
 {
     std::string name = app->settings().short_name;
     app->show(ScreenId::Settings);
     app->show_settings_section(SettingsScreen::S_NODE);
     th::tick(20);
     CHECK(app->settings_screen.section() == SettingsScreen::S_NODE);
+    lv_obj_t *f = th::focused();
+    CHECK(f && lv_obj_check_type(f, &lv_textarea_class) && !ui::editing(f));
+    th::kb(LV_KEY_BACKSPACE);
+    CHECK_EQ(app->settings_screen.section(), -1);
+    CHECK_EQ(app->settings().short_name, name);
+}
+
+// Con la bola sobre el cuadro (Enter) se escribe: Borrar borra aunque el cuadro esté lleno y,
+// con el cuadro vacío, vuelve sin dejar el nombre vacío
+APP_TEST(ajustes_borrar_escribiendo)
+{
+    std::string name = app->settings().short_name;
+    app->show(ScreenId::Settings);
+    app->show_settings_section(SettingsScreen::S_NODE);
+    th::tick(20);
+    th::kb(LV_KEY_ENTER);
+    lv_obj_t *f = th::focused();
+    CHECK(f && ui::editing(f));
     // el nombre llena el cuadro (4 bytes): antes Borrar no borraba nada en un cuadro lleno
     th::kb(LV_KEY_BACKSPACE);
-    lv_obj_t *f = th::focused();
+    f = th::focused();
     CHECK(f && lv_obj_check_type(f, &lv_textarea_class) && std::strlen(lv_textarea_get_text(f)) == name.size() - 1);
     for (int i = 1; i < 6; i++) // borra el resto y sale
         th::kb(LV_KEY_BACKSPACE);
     CHECK_EQ(app->settings_screen.section(), -1);
     CHECK_EQ(app->settings().short_name, name); // vacío no se guarda
+}
+
+// Escribir una letra sobre el cuadro empieza a escribir; salir del cuadro (↓) lo deja quieto
+APP_TEST(ajustes_escribir_y_salir_del_cuadro)
+{
+    app->show(ScreenId::Settings);
+    app->show_settings_section(SettingsScreen::S_NODE);
+    th::tick(20);
+    lv_obj_t *f = th::focused();
+    std::string before = lv_textarea_get_text(f);
+    th::kb('X');
+    CHECK(ui::editing(f));
+    th::kb(LV_KEY_BACKSPACE); // borra la X
+    CHECK_EQ(std::string(lv_textarea_get_text(f)), before);
+    th::kb(LV_KEY_DOWN);
+    CHECK(!ui::editing(f));
+    th::kb(LV_KEY_BACKSPACE); // ya no escribe: vuelve
+    CHECK_EQ(app->settings_screen.section(), -1);
+}
+
+// Respuestas rápidas: al entrar ninguna se está escribiendo; Borrar vuelve sin borrar nada
+APP_TEST(respuestas_borrar_sin_escribir_vuelve)
+{
+    QuickReplies q = app->quick();
+    app->show(ScreenId::Messages);
+    th::tick(20);
+    app->edit_quick(2);
+    th::tick(20);
+    CHECK(app->current() == ScreenId::QuickReplies);
+    lv_obj_t *f = th::focused();
+    CHECK(f && lv_obj_check_type(f, &lv_textarea_class) && !ui::editing(f));
+    th::kb(LV_KEY_BACKSPACE);
+    CHECK(app->current() == ScreenId::Messages);
+    CHECK_EQ(app->quick().text[2], q.text[2]);
+}
+
+// Tocar el cuadro con el dedo también empieza a escribir
+APP_TEST(tocar_el_cuadro_escribe)
+{
+    app->show(ScreenId::Settings);
+    app->show_settings_section(SettingsScreen::S_NODE);
+    th::tick(20);
+    lv_obj_t *f = th::focused();
+    CHECK(!ui::editing(f));
+    lv_area_t a;
+    lv_obj_get_coords(f, &a);
+    th::tap((a.x1 + a.x2) / 2, (a.y1 + a.y2) / 2);
+    CHECK(ui::editing(f));
 }
 
 // En los diálogos del mapa, Borrar con un cuadro vacío no descarta el punto

@@ -411,6 +411,7 @@ SettingsScreen::Row &SettingsScreen::add(Kind k, const char *title, const char *
         lv_obj_set_user_data(ta, (void *)idx);
         lv_obj_add_event_cb(ta, on_text, LV_EVENT_READY, this);
         lv_obj_add_event_cb(ta, on_text, LV_EVENT_DEFOCUSED, this);
+        edit_field(ta);
         r.value = ta;
         break;
     }
@@ -1331,11 +1332,24 @@ void SettingsScreen::sec_node()
     };
     Row &v = add(STATIC, "T-Field UI", "");
     v.text = [] { return std::string("v" TFIELD_VERSION); };
-    if (app_->on_connect_app) { // solo en la T-Deck (no se muestra lo que no funciona)
-        Row &b = add(ACTION, tr("App Meshtastic"), tr("Celular o PC por Bluetooth Â· reinicia"));
-        b.text = [] { return std::string(tr("Conectar")); };
-        b.confirm = true;
-        b.act = [this] { app_->connect_app(); };
+    if (!app_->status().restart_why.empty()) { // para saber qué pasó si se reinició sola
+        Row &r = add(STATIC, tr("\xC3\x9Altimo reinicio inesperado"), "");
+        r.detail = [this] {
+            const Status &st = app_->status();
+            std::string t = tr(st.restart_why.c_str());
+            if (st.restart_epoch && st.epoch) {
+                int64_t local = (int64_t)st.restart_epoch + app_->utc_offset();
+                char hm[8];
+                std::snprintf(hm, sizeof(hm), "%02d:%02d", (int)(local / 3600 % 24), (int)(local / 60 % 60));
+                t += " \xC2\xB7 " + chat_day(st.restart_epoch, st.epoch, app_->utc_offset()) + " " + hm;
+            }
+            if (st.restart_count > 1) {
+                char n[32];
+                std::snprintf(n, sizeof(n), tr(" \xC2\xB7 %u en total"), (unsigned)st.restart_count);
+                t += n;
+            }
+            return t;
+        };
     }
 }
 

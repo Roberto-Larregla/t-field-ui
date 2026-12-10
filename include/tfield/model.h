@@ -26,6 +26,12 @@ struct Status {
     std::string node_id;      // "!7f3a9c01"
     std::string hw;           // "T-Deck Plus"
     std::string firmware;     // versión del firmware
+    // el último reinicio que nadie pidió (lo informa el adaptador): por qué ("falla del programa",
+    // vocabulario cerrado que se traduce al dibujar; vacío: ninguno), cuándo (UTC; 0 = no se sabe)
+    // y cuántos van
+    std::string restart_why;
+    uint32_t restart_epoch = 0;
+    uint32_t restart_count = 0;
 };
 
 struct TeamNode {
