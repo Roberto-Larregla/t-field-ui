@@ -42,6 +42,7 @@ void App::lock()
 {
     if (lock_ || bt_off_)
         return;
+    trace(14); // bloqueando
     build_lock();
     refresh_lock();
     refresh_input_group();
@@ -53,14 +54,18 @@ void App::unlock()
 {
     if (!lock_)
         return;
+    trace(10); // desbloqueando (BlackBox del adaptador)
     lv_obj_delete(lock_);
     lock_ = nullptr;
     if (lock_group_)
         lv_group_delete(lock_group_);
     lock_group_ = nullptr;
+    trace(11);
     refresh_input_group();
+    trace(12);
     if (on_lock)
         on_lock(false);
+    trace(13);
 }
 
 void App::trackball_hold(bool pressed)

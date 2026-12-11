@@ -329,6 +329,13 @@ class App {
     std::function<void(uint32_t num)> on_request_position;
     // pide al nodo su batería (y voltaje); contesta con su telemetría
     std::function<void(uint32_t num)> on_request_battery;
+    // dónde va el bloqueo o desbloqueo (el adaptador lo guarda por si se traba: BlackBox)
+    std::function<void(uint8_t step)> on_trace;
+    void trace(uint8_t step)
+    {
+        if (on_trace)
+            on_trace(step);
+    }
     // Equipo › deslizar hacia abajo: publicar ya la lista de nodos (hace cuánto, señal), sin radio
     std::function<void()> on_refresh_nodes;
     std::function<void(uint32_t num)> on_traceroute;

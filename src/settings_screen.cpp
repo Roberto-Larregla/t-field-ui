@@ -1333,7 +1333,12 @@ void SettingsScreen::sec_node()
     Row &v = add(STATIC, "T-Field UI", "");
     v.text = [] { return std::string("v" TFIELD_VERSION); };
     if (!app_->status().restart_why.empty()) { // para saber qué pasó si se reinició sola
-        Row &r = add(STATIC, tr("\xC3\x9Altimo reinicio inesperado"), "");
+        Row &r = add(STATIC, tr("\xC3\x9Altimo reinicio inesperado"), " ");
+        // el motivo puede ser largo (qué hacía cuando se trabó): en varias líneas
+        lv_obj_set_height(r.obj, LV_SIZE_CONTENT);
+        lv_obj_set_style_pad_bottom(r.obj, 4, 0);
+        lv_obj_set_height(r.desc, LV_SIZE_CONTENT);
+        lv_label_set_long_mode(r.desc, LV_LABEL_LONG_MODE_WRAP);
         r.detail = [this] {
             const Status &st = app_->status();
             std::string t = tr(st.restart_why.c_str());
