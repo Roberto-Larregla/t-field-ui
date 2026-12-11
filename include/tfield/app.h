@@ -481,6 +481,9 @@ class App {
     const std::vector<TeamNode> &nodes() const { return team_; }
     void set_in_team(uint32_t num, bool in);
     void show_node(uint32_t num);          // ficha del nodo
+    // la ficha de quien escribió, desde su nombre en una burbuja: Borrar vuelve a ese chat
+    void show_sender(uint32_t num);
+    bool knows_node(uint32_t num) const;
     void show_node_on_map(uint32_t num);   // mapa centrado en el nodo, con su rastro
     void open_direct_chat(uint32_t num);
     void request_position(uint32_t num);
@@ -587,6 +590,8 @@ class App {
     View snapshot() const;
     ScreenId current_ = ScreenId::Home;
     View quick_parent_; // de dónde se abrió Respuestas rápidas (Esc vuelve ahí)
+    View node_parent_;  // la ficha abierta desde un chat: Borrar vuelve a él
+    bool node_from_chat_ = false;
     Status status_;
     std::vector<Chat> chats_;
     std::map<std::string, std::vector<Message>> messages_;

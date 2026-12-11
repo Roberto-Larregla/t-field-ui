@@ -157,6 +157,8 @@ struct Message {
     uint32_t invite_id = 0;   // invitación a un canal privado que espera "Unirse"
     uint32_t epoch = 0;       // UTC de llegada (0 = desconocida: no se borra por antigüedad)
     uint32_t id = 0;          // los enviados: para actualizar su estado (App::set_message_status)
+    uint32_t from_num = 0;    // nodo que lo envió (0 = no se sabe): tocar su nombre abre su ficha (al final: las
+                              // pruebas arman mensajes por posición)
 };
 
 struct QuickReplies {

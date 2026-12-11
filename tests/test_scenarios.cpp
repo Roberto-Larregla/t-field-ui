@@ -663,6 +663,59 @@ APP_TEST(punto_sin_tarjeta_avisa)
     rec.sd_ok = true;
 }
 
+// Tocar el nombre de quien escribió (en su burbuja) abre su ficha; Borrar vuelve al chat
+APP_TEST(nombre_en_la_burbuja_abre_la_ficha)
+{
+    Message m;
+    m.from = "EQ2";
+    m.from_num = 2;
+    m.text = "Llegamos al portezuelo";
+    app->add_message("longfast", m);
+    app->show(ScreenId::Messages);
+    app->open_chat("longfast");
+    th::tick(50);
+    CHECK_EQ(app->messages_screen.current, std::string("longfast"));
+    // la etiqueta del nombre en la burbuja (guarda el número del nodo)
+    std::function<lv_obj_t *(lv_obj_t *)> find = [&](lv_obj_t *o) -> lv_obj_t * {
+        if (lv_obj_check_type(o, &lv_label_class) && std::string(lv_label_get_text(o)) == "EQ2" &&
+            lv_obj_has_flag(lv_obj_get_parent(o), LV_OBJ_FLAG_CLICKABLE) &&
+            (uintptr_t)lv_obj_get_user_data(lv_obj_get_parent(o)) == 2)
+            return lv_obj_get_parent(o);
+        for (uint32_t i = 0; i < lv_obj_get_child_count(o); i++)
+            if (lv_obj_t *r = find(lv_obj_get_child(o, (int32_t)i)))
+                return r;
+        return nullptr;
+    };
+    lv_obj_t *tag = find(lv_screen_active());
+    CHECK(tag != nullptr);
+    if (!tag)
+        return;
+    lv_obj_send_event(tag, LV_EVENT_CLICKED, nullptr);
+    th::tick(50);
+    CHECK(app->current() == ScreenId::Team);
+    CHECK(th::visible_text("Equipo 2")); // su ficha (nombre largo)
+    th::key(LV_KEY_ESC);
+    th::tick(50);
+    CHECK(app->current() == ScreenId::Messages);
+    CHECK_EQ(app->messages_screen.current, std::string("longfast"));
+    // un nodo que no está en la lista: el nombre no se toca
+    Message x;
+    x.from = "ZZ9";
+    x.from_num = 99999;
+    x.text = "hola";
+    app->add_message("longfast", x);
+    th::tick(50);
+    std::function<bool(lv_obj_t *)> clickable_zz = [&](lv_obj_t *o) -> bool {
+        if (lv_obj_check_type(o, &lv_label_class) && std::string(lv_label_get_text(o)) == "ZZ9")
+            return lv_obj_has_flag(lv_obj_get_parent(o), LV_OBJ_FLAG_CLICKABLE);
+        for (uint32_t i = 0; i < lv_obj_get_child_count(o); i++)
+            if (clickable_zz(lv_obj_get_child(o, (int32_t)i)))
+                return true;
+        return false;
+    };
+    CHECK(!clickable_zz(lv_screen_active()));
+}
+
 // ------------------------------------------------------------------ mapa
 APP_TEST(mapa_sin_gps_y_rutas)
 {

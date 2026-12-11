@@ -114,6 +114,8 @@ void App::go(const View &v, bool restoring)
     View cur = snapshot();
     if (cur.id == ScreenId::Settings && v.id != ScreenId::Settings)
         flush_settings(); // al salir de Ajustes queda guardado
+    if (!(v.id == ScreenId::Team && v.node))
+        node_from_chat_ = false; // se dejó la ficha abierta desde un chat
     bool same = cur.id == v.id && cur.node == v.node && cur.section == v.section && (v.chat.empty() || cur.chat == v.chat);
     if (same && !restoring)
         return;
@@ -183,7 +185,7 @@ View App::parent_view() const
     switch (cur.id) {
     case ScreenId::Team:
         if (cur.node)
-            up.id = ScreenId::Team;
+            up = node_from_chat_ ? node_parent_ : View{ScreenId::Team, 0, ""}; // desde un chat: a él
         break;
     case ScreenId::Settings:
         if (cur.section >= 0)
@@ -348,6 +350,22 @@ int App::invite_new_members()
 }
 
 void App::show_node(uint32_t num) { go(View{ScreenId::Team, num, ""}, false); }
+
+void App::show_sender(uint32_t num)
+{
+    View from = snapshot();
+    go(View{ScreenId::Team, num, ""}, false);
+    if (current_ == ScreenId::Team && from.id == ScreenId::Messages)
+        node_parent_ = from, node_from_chat_ = true;
+}
+
+bool App::knows_node(uint32_t num) const
+{
+    for (auto &n : team_)
+        if (n.num == num)
+            return true;
+    return false;
+}
 
 void App::show_node_on_map(uint32_t num)
 {

@@ -742,6 +742,23 @@ void MessagesScreen::add_bubble(const Message &m)
         lv_obj_set_style_radius(tag, 2, 0);
         lv_obj_set_style_pad_hor(tag, 3, 0);
         label(tag, &tfield_font_12b, col::SURF, m.from.c_str());
+        if (m.from_num && app_->knows_node(m.from_num)) { // tocar el nombre: su ficha
+            lv_obj_add_flag(tag, LV_OBJ_FLAG_CLICKABLE);
+            lv_obj_set_ext_click_area(tag, 4);
+            lv_obj_set_style_bg_opa(tag, LV_OPA_70, LV_STATE_PRESSED);
+            lv_obj_set_user_data(tag, (void *)(uintptr_t)m.from_num);
+            lv_obj_add_event_cb(
+                tag, [](lv_event_t *e) {
+                    auto *self = static_cast<MessagesScreen *>(lv_event_get_user_data(e));
+                    uint32_t num = (uint32_t)(uintptr_t)lv_obj_get_user_data((lv_obj_t *)lv_event_get_current_target(e));
+                    lv_async_call([](void *p) { // cambia de pantalla: fuera del evento
+                        auto *pr = static_cast<std::pair<MessagesScreen *, uint32_t> *>(p);
+                        pr->first->app_->show_sender(pr->second);
+                        delete pr;
+                    }, new std::pair<MessagesScreen *, uint32_t>(self, num));
+                },
+                LV_EVENT_CLICKED, this);
+        }
         if (grouped) { // seguidos: solo la hora
             show(tag, false);
             lv_obj_set_user_data(line, tag);
