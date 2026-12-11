@@ -1026,20 +1026,20 @@ bool App::load_waypoints()
     return true;
 }
 
-void App::add_waypoint(const Waypoint &w)
+bool App::add_waypoint(const Waypoint &w)
 {
     waypoints_.push_back(w);
-    export_waypoints();
+    return export_waypoints();
 }
 
-void App::update_waypoint(uint32_t id, const std::string &name, const std::string &note)
+bool App::update_waypoint(uint32_t id, const std::string &name, const std::string &note)
 {
     for (auto &w : waypoints_)
         if (w.id == id) {
             w.name = name.empty() ? tr("P") + std::to_string(id) : name;
             w.note = note;
         }
-    export_waypoints();
+    return export_waypoints();
 }
 
 // ------------------------------------------------------------------ SOS
@@ -1515,11 +1515,11 @@ uint32_t App::accept_waypoint(uint32_t pid)
     return id;
 }
 
-void App::delete_waypoint(uint32_t id)
+bool App::delete_waypoint(uint32_t id)
 {
     waypoints_.erase(std::remove_if(waypoints_.begin(), waypoints_.end(), [id](const Waypoint &w) { return w.id == id; }),
                      waypoints_.end());
-    export_waypoints();
+    return export_waypoints();
 }
 
 void App::set_chats(const std::vector<Chat> &chats)

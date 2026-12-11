@@ -2513,42 +2513,46 @@ void MapScreen::dialog_action(int which)
         name.pop_back();
 
     switch (dlg_kind_) {
-    case DLG_NEW_POINT:
+    case DLG_NEW_POINT: {
         if (which == 0) {
             close_dialog();
             return;
         }
         draft_.name = name.empty() ? draft_.name : name;
         draft_.note = note;
-        app_->add_waypoint(draft_);
+        bool saved = app_->add_waypoint(draft_); // sin poder escribir en la tarjeta ya avisó: no se tapa
         close_dialog();
         if (which == 1)
             open_share(draft_.id, true); // elegir a quién
-        else
+        else if (saved)
             toast(tr("Punto ") + draft_.name + tr(" guardado"));
         return;
+    }
 
-    case DLG_EDIT_POINT:
+    case DLG_EDIT_POINT: {
         if (which == 0) {
             if (!armed_) {
                 armed_ = true;
                 arm(dlg_btn_[0], dlg_btn_lbl_[0], tr("\xC2\xBF" "Borrar?"));
                 return;
             }
-            app_->delete_waypoint(draft_.id);
+            bool gone = app_->delete_waypoint(draft_.id);
             close_dialog();
-            toast(tr("Punto borrado"));
+            if (gone)
+                toast(tr("Punto borrado"));
             return;
         }
-        app_->update_waypoint(draft_.id, name, note);
+        bool changed = app_->update_waypoint(draft_.id, name, note);
         if (which == 1) {
             close_dialog();
             open_share(draft_.id, false);
         } else {
             close_dialog();
-            toast(app_->sd() ? tr("Cambios guardados") : tr("Punto actualizado"));
+            if (changed)
+                toast(app_->sd() ? tr("Cambios guardados") : tr("Punto actualizado"));
         }
         return;
+    }
 
     case DLG_ROUTE:
         if (which == 0) {

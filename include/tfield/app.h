@@ -469,9 +469,10 @@ class App {
     // Puntos
     std::string next_point_name() const;
     Waypoint draft_point() const; // punto en la posición actual, sin guardar
-    void add_waypoint(const Waypoint &w);
-    void update_waypoint(uint32_t id, const std::string &name, const std::string &note);
-    void delete_waypoint(uint32_t id);
+    // false: no se pudo escribir en la tarjeta (ya lo avisó; el punto queda en memoria)
+    bool add_waypoint(const Waypoint &w);
+    bool update_waypoint(uint32_t id, const std::string &name, const std::string &note);
+    bool delete_waypoint(uint32_t id);
     // devuelve los nombres a quienes se envió, separados por coma
     std::string share_waypoint(uint32_t id, const std::vector<Recipient> &to);
     std::vector<Recipient> share_recipients() const; // nodos del equipo, chats directos y canales

@@ -5,6 +5,7 @@
 #include "harness.h"
 
 #include <algorithm>
+#include <functional>
 
 using namespace tfield;
 using th::app;
@@ -630,6 +631,36 @@ APP_TEST(bateria_vieja_de_un_companero)
     CHECK(!asked(2));
     app->request_position(4);
     CHECK(asked(4));
+}
+
+// La tarjeta sacada con T-Field funcionando: marcar un punto avisa que no se pudo escribir y
+// no lo tapa con «guardado»
+APP_TEST(punto_sin_tarjeta_avisa)
+{
+    app->show(ScreenId::Map);
+    th::tick(20);
+    rec.sd_ok = false; // T-Field la vio al encender, pero ya no está
+    th::tap(120, 226); // Marcar
+    th::tick(20);
+    CHECK(th::visible_text("Nuevo punto"));
+    // el botón «Guardar» del diálogo (el padre de su texto)
+    std::function<lv_obj_t *(lv_obj_t *)> find = [&](lv_obj_t *o) -> lv_obj_t * {
+        if (lv_obj_check_type(o, &lv_label_class) && !lv_obj_has_flag(o, LV_OBJ_FLAG_HIDDEN) &&
+            std::string(lv_label_get_text(o)) == "Guardar" && !lv_obj_has_flag(lv_obj_get_parent(o), LV_OBJ_FLAG_HIDDEN))
+            return lv_obj_get_parent(o);
+        for (uint32_t i = 0; i < lv_obj_get_child_count(o); i++)
+            if (lv_obj_t *r = find(lv_obj_get_child(o, (int32_t)i)))
+                return r;
+        return nullptr;
+    };
+    lv_obj_t *save = find(lv_screen_active());
+    CHECK(save != nullptr);
+    if (save)
+        lv_obj_send_event(save, LV_EVENT_CLICKED, nullptr);
+    th::tick(20);
+    CHECK(th::visible_text("No se pudo escribir en la tarjeta SD"));
+    CHECK(!th::visible_text("Punto P")); // no «Punto P4 guardado» encima del aviso
+    rec.sd_ok = true;
 }
 
 // ------------------------------------------------------------------ mapa
