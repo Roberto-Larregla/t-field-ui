@@ -1,4 +1,5 @@
 #include "tfield/ui.h"
+#include "tfield/format.h"
 
 #include <algorithm>
 #include <cstring>
@@ -422,6 +423,19 @@ lv_obj_t *battery(lv_obj_t *parent, int32_t x, int32_t y)
     (void)fill;
     lv_obj_add_flag(charging_icon(b, false, col::GOOD), LV_OBJ_FLAG_HIDDEN); // enchufada
     return b;
+}
+
+bool cursor_on_edge_line(lv_obj_t *ta, bool top)
+{
+    lv_obj_t *label = lv_textarea_get_label(ta);
+    const char *text = lv_textarea_get_text(ta);
+    uint32_t len = (uint32_t)utf8_length(text); // en caracteres, como la posición del cursor
+    uint32_t cur = lv_textarea_get_cursor_pos(ta);
+    lv_obj_update_layout(ta);
+    lv_point_t at, edge;
+    lv_label_get_letter_pos(label, cur, &at);
+    lv_label_get_letter_pos(label, top ? 0 : len, &edge);
+    return at.y == edge.y;
 }
 
 void battery_set(lv_obj_t *bat, int8_t pct, uint32_t ink, bool old)

@@ -431,6 +431,44 @@ APP_TEST(bola_presionada_pasa_a_la_siguiente_sin_activarla)
     CHECK_EQ(app->settings().tz, tz);
 }
 
+// La Nota del mapa (varias líneas): ↑/↓ mueven el cursor entre líneas y, desde la primera hacia
+// arriba o desde la última hacia abajo, salen del cuadro
+APP_TEST(nota_flechas_salen_desde_el_borde)
+{
+    app->show(ScreenId::Map);
+    th::tick(20);
+    th::tap(120, 226); // Marcar: «Nuevo punto»
+    th::tick(20);
+    CHECK(th::visible_text("Nuevo punto"));
+    lv_obj_t *nota = nullptr;
+    for (int i = 0; i < 6 && !nota; i++) { // bajar hasta la Nota
+        lv_obj_t *f = th::focused();
+        if (f && lv_obj_check_type(f, &lv_textarea_class) && !lv_textarea_get_one_line(f))
+            nota = f;
+        else
+            th::kb(LV_KEY_DOWN);
+    }
+    CHECK(nota != nullptr);
+    if (!nota)
+        return;
+    th::kb('u');
+    CHECK(ui::editing(nota));
+    lv_textarea_add_text(nota, "no\ndos"); // dos líneas, el cursor al final
+    th::tick(20);
+    th::kb(LV_KEY_UP); // de la segunda a la primera línea: sigue en la Nota
+    CHECK(th::focused() == nota);
+    CHECK(ui::editing(nota));
+    th::kb(LV_KEY_UP); // desde la primera hacia arriba: sale
+    CHECK(th::focused() != nota);
+    CHECK(!ui::editing(nota));
+    // y desde la última hacia abajo también
+    lv_group_focus_obj(nota);
+    th::kb('!');
+    lv_textarea_set_cursor_pos(nota, LV_TEXTAREA_CURSOR_LAST);
+    th::kb(LV_KEY_DOWN);
+    CHECK(th::focused() != nota);
+}
+
 // Respuestas rápidas: Enter pasa a la siguiente, sin escribirla
 APP_TEST(respuestas_enter_pasa_a_la_siguiente)
 {

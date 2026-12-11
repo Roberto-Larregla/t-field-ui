@@ -1805,8 +1805,10 @@ bool App::handle_key(uint32_t key)
     }
     lv_obj_t *focused = lv_group_get_focused(active_group());
     bool typing = focused && lv_obj_check_type(focused, &lv_textarea_class);
-    // escribiendo en varias líneas, ↑/↓ mueven el cursor; si no, salen del cuadro
-    bool multiline = typing && ui::editing(focused) && !lv_textarea_get_one_line(focused);
+    // escribiendo en varias líneas, ↑/↓ mueven el cursor; si no (o desde la primera línea hacia
+    // arriba, o desde la última hacia abajo), salen del cuadro
+    bool multiline = typing && ui::editing(focused) && !lv_textarea_get_one_line(focused) &&
+                     !((key == LV_KEY_UP || key == LV_KEY_DOWN) && ui::cursor_on_edge_line(focused, key == LV_KEY_UP));
     // sobre el mapa, en "modo mover" (o con la regla), las flechas y la bola mueven el mapa
     bool on_map = current_ == ScreenId::Map && focused == map_screen.view && map_screen.pan_mode();
     // en Mensajes, ↑/↓ también recorren la conversación (los mensajes anteriores)
