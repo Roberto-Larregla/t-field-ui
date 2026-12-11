@@ -611,6 +611,7 @@ class App {
         ChannelKey key;
     };
     std::map<uint32_t, Invite> invites_;
+    std::map<uint32_t, uint32_t> joined_ms_; // cuándo dijo cada uno que se unió al nuestro (lv_tick)
     // el canal del equipo lo creó "Agregar a equipo" en esta sesión y nadie se ha unido: si nos
     // llega a la vez la invitación del otro, se decide cuál queda (ver receive_channel_invite)
     bool auto_channel_ = false;

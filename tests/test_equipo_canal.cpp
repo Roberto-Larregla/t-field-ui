@@ -148,3 +148,25 @@ APP_TEST(sonido_de_los_mensajes)
     CHECK_EQ(app->settings().sound, SOUND_NONE);
     app->on_play_tone = nullptr;
 }
+
+// Un miembro de nuestro canal le cambia la clave (o el nombre, o lo quita y crea otro) y nos
+// invita: no es un cruce de invitaciones; hay que poder unirse al nuevo
+APP_TEST(invitacion_al_canal_nuevo_de_un_miembro)
+{
+    app->remove_channel();
+    app->create_channel();
+    app->channel_joined(3);
+    th::tick(130000); // se unió hace rato
+    ChannelKey k{};
+    k[0] = 5;
+    app->receive_channel_invite(3, "Equipo", k);
+    uint32_t inv = 0;
+    for (auto &c : app->chats())
+        for (auto &m : app->messages(c.id))
+            if (m.invite_id)
+                inv = m.invite_id;
+    CHECK(inv != 0); // con «Unirse al canal»
+    CHECK(!(app->settings().member(3) && app->settings().member(3)->state == ChannelMember::Joined));
+    CHECK(app->accept_invite(inv));
+    CHECK(app->settings().channel.key == k);
+}

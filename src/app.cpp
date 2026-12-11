@@ -2249,6 +2249,7 @@ void App::channel_joined(uint32_t num)
     }
     m->state = ChannelMember::Joined;
     m->epoch = status_.epoch;
+    joined_ms_[num] = lv_tick_get();
     update_settings(s);
     auto_channel_ = false;
     team_screen.set_nodes(team_); // su ficha dice que ya está en el canal
@@ -2286,7 +2287,17 @@ void App::receive_channel_invite(uint32_t from, const std::string &name, const C
     m.time = now_hhmm();
     m.text = tr("Te invita al canal privado \xC2\xAB") + name + "\xC2\xBB";
     const ChannelMember *fm = settings_.member(from);
-    bool joined_here = settings_.channel.on && fm && fm->state == ChannelMember::Joined;
+    // Se cruzaron las invitaciones (los dos crearon canal a la vez) solo si acaba de unirse al
+    // nuestro. Si se unió hace rato, esta invitación es su canal de ahora: le cambió la clave o el
+    // nombre, o lo quitó y creó otro, y hay que poder seguirlo.
+    auto jt = joined_ms_.find(from);
+    bool joined_here = settings_.channel.on && fm && fm->state == ChannelMember::Joined && jt != joined_ms_.end() &&
+                       lv_tick_elaps(jt->second) < 120000;
+    if (!same && !joined_here && fm && fm->state == ChannelMember::Joined) {
+        Settings s = settings_; // ya no está en el nuestro
+        s.member(from)->state = ChannelMember::None;
+        update_settings(s);
+    }
     if (same)
         m.text += tr(" \xC2\xB7 ya est\xC3\xA1s unido");
     else if (joined_here) { // se cruzaron las invitaciones: ya está en el nuestro
