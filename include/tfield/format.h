@@ -18,7 +18,10 @@ const char *cardinal(int bearing_deg);
 std::string format_hops(int hops);
 // "ahora", "5 min", "2 h", "3 d"
 std::string format_ago(uint32_t seconds);
-std::string ago_text(uint32_t seconds); // "hace 5 min" / "5 min ago"; "ahora" / "now"
+std::string ago_text(uint32_t seconds);
+// precisión de la posición propia en metros: la que da el receptor o, si no la da, HDOP × 3 m
+// (un receptor de hoy, a cielo abierto); 0 = no se sabe (no se muestra "±0 m")
+uint16_t accuracy_m(const Position &p); // "hace 5 min" / "5 min ago"; "ahora" / "now"
 // Separador de días de un chat: "Hoy", "Ayer", "Martes" (los 6 días anteriores), "3 nov" y, de
 // otro año, "28 dic 2025". epoch y now en UTC; utc_off_s: hora local − UTC.
 std::string chat_day(uint32_t epoch, uint32_t now, int32_t utc_off_s);

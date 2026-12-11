@@ -327,6 +327,8 @@ class App {
     std::function<void(const Waypoint &, const Recipient &)> on_share_waypoint;
     // Equipo: pedir posición y ruta de señal (traceroute) a un nodo; cambios en "mi equipo"
     std::function<void(uint32_t num)> on_request_position;
+    // pide al nodo su batería (y voltaje); contesta con su telemetría
+    std::function<void(uint32_t num)> on_request_battery;
     // Equipo › deslizar hacia abajo: publicar ya la lista de nodos (hace cuánto, señal), sin radio
     std::function<void()> on_refresh_nodes;
     std::function<void(uint32_t num)> on_traceroute;
@@ -481,6 +483,8 @@ class App {
     void show_node_on_map(uint32_t num);   // mapa centrado en el nodo, con su rastro
     void open_direct_chat(uint32_t num);
     void request_position(uint32_t num);
+    // al pedir la posición, también la batería si la que hay es de hace más de 30 min
+    void request_battery_if_old(uint32_t num);
     void position_received(uint32_t num, bool with_position = true); // respuesta (sin posición: no tiene GPS todavía)
     int request_team_positions();          // a todo mi equipo de una vez
     void refresh_nodes() { if (on_refresh_nodes) on_refresh_nodes(); } // la lista de nodos, ya

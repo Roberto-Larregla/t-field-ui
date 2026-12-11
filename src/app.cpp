@@ -396,6 +396,14 @@ void App::request_position(uint32_t num)
     team_screen.set_status(num, tr("Pidiendo su posici\xC3\xB3n a ") + node_name(team_, num) + "\xE2\x80\xA6", col::INK2);
     if (on_request_position)
         on_request_position(num);
+    request_battery_if_old(num);
+}
+
+void App::request_battery_if_old(uint32_t num)
+{
+    for (auto &n : team_)
+        if (n.num == num && (n.battery < 0 || n.bat_age_s > 30 * 60) && on_request_battery)
+            on_request_battery(num);
 }
 
 void App::position_received(uint32_t num, bool with_position)
@@ -447,6 +455,7 @@ int App::request_team_positions()
         pos_wait_.push_back(n->num);
         if (on_request_position)
             on_request_position(n->num);
+        request_battery_if_old(n->num);
     }
     pos_total_ = pos_wait_.size();
     if (pos_total_)
@@ -1042,8 +1051,11 @@ std::string App::sos_text() const
     char buf[160];
     if (position_.valid) {
         Utm u = to_utm(position_.lat, position_.lon);
-        snprintf(buf, sizeof(buf), tr("SOS %s %d%c %ld %ld \xC2\xB1%um %dm %02u:%02u"), status_.short_name.c_str(), u.zone, u.band,
-                 std::lround(u.e), std::lround(u.n), position_.acc_m, (int)position_.alt, status_.hour, status_.minute);
+        char acc[16] = ""; // sin dato de precisión, nada (no "±0m")
+        if (uint16_t a = accuracy_m(position_))
+            snprintf(acc, sizeof(acc), "\xC2\xB1%um ", a);
+        snprintf(buf, sizeof(buf), tr("SOS %s %d%c %ld %ld %s%dm %02u:%02u"), status_.short_name.c_str(), u.zone, u.band,
+                 std::lround(u.e), std::lround(u.n), acc, (int)position_.alt, status_.hour, status_.minute);
     } else
         snprintf(buf, sizeof(buf), tr("SOS %s sin posici\xC3\xB3n GPS %02u:%02u"), status_.short_name.c_str(), status_.hour,
                  status_.minute);

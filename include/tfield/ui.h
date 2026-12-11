@@ -69,7 +69,7 @@ void regroup(lv_group_t *g, const std::vector<lv_obj_t *> &objs);
 // Batería pequeña (12x7) con relleno proporcional. Enchufada (charging), es la pila con el rayo
 // (19x10) y sin porcentaje: quien la muestra deja vacío su texto.
 lv_obj_t *battery(lv_obj_t *parent, int32_t x, int32_t y);
-void battery_set(lv_obj_t *bat, int8_t pct, uint32_t ink);
+void battery_set(lv_obj_t *bat, int8_t pct, uint32_t ink, bool old = false); // old: todo en gris (dato viejo)
 // color de la batería según la carga: rojo bajo 20 %, ámbar bajo 40 %, si no "ink"
 uint32_t battery_ink(int pct, uint32_t ink);
 // Meshtastic informa 101 cuando la T-Deck está enchufada: su medidor lee entonces el voltaje del

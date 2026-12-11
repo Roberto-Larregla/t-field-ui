@@ -12,6 +12,8 @@
 {" nodos\xE2\x80\xA6", " nodes\xE2\x80\xA6"},
 {"Consultando la ruta de se\xC3\xB1" "al\xE2\x80\xA6", "Running traceroute\xE2\x80\xA6"},
 {"Ruta: ", "Route: "},
+{"dato antiguo", "old reading"},
+{"Sin posici\xC3\xB3n GPS todav\xC3\xAD" "a", "No GPS position yet"},
 {"No se pudo escribir en la tarjeta SD: puntos sin guardar", "Could not write to the SD card: points not saved"},
 {"SOS %s sin posici\xC3\xB3n GPS %02u:%02u", "SOS %s no GPS position %02u:%02u"},
 {"SOS ACTIVO", "SOS ACTIVE"},

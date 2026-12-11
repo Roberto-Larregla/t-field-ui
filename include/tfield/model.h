@@ -43,6 +43,7 @@ struct TeamNode {
     bool has_alt = false;
     int32_t alt_diff_m = 0;    // altura del nodo − la mía
     int8_t battery = -1;       // %, -1 desconocido, 101 alimentado
+    uint32_t bat_age_s = 0xffffffff; // antigüedad de ese dato (0xffffffff: llegó antes de encender)
     uint8_t signal = 0;        // 0..4
     uint32_t heard_ago_s = 0;  // segundos desde la última vez escuchado
     bool stale = false;        // sin noticias hace mucho
@@ -62,6 +63,11 @@ struct TeamNode {
     bool relay = false;        // repetidor o router: sin persona detrás
     bool has_pki = false;      // conocemos su clave pública (mensajes directos cifrados de extremo a extremo)
 };
+
+// La batería de un compañero se sabe cuando él la manda (cada 30 min a 2 h, más si la red está
+// llena): un dato de hace más de una hora, o de antes de encender, ya no dice cómo está.
+constexpr uint32_t BATTERY_OLD_S = 3600;
+inline bool battery_old(const TeamNode &n) { return n.battery >= 0 && n.bat_age_s > BATTERY_OLD_S; }
 
 // Posición propia
 struct Position {

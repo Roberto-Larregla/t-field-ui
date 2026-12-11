@@ -305,6 +305,7 @@ void hook_app()
     };
     app->on_channel_invite = [](uint32_t num, const std::string &, const tfield::ChannelKey &) { rec.invites.push_back(num); };
     app->on_request_position = [](uint32_t num) { rec.pos_requests.push_back(num); };
+    app->on_request_battery = [](uint32_t num) { rec.bat_requests.push_back(num); };
     app->on_channel_set = [](const std::string &name, const tfield::ChannelKey &) { rec.channel_sets.push_back(name); };
     app->on_settings = [](const tfield::Settings &) { rec.settings_saved++; };
 }

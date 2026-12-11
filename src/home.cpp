@@ -520,14 +520,15 @@ void HomeScreen::set_team(const std::vector<TeamNode> &team)
             set_text(r.pct, buf);
         } else
             set_text(r.pct, "--");
-        battery_set(r.bat, n.battery, col::INK);
+        bool bat_old = battery_old(n); // de hace rato: en gris
+        battery_set(r.bat, n.battery, col::INK, bat_old);
         ui::align(r.pct, LV_ALIGN_TOP_RIGHT, -4, 1);
         if (charging(n.battery))
             ui::align(r.bat, LV_ALIGN_TOP_RIGHT, -4, 3);
         else
             ui::align_to(r.bat, r.pct, LV_ALIGN_OUT_LEFT_MID, -2, 1);
         ui::align_to(r.bars, r.bat, LV_ALIGN_OUT_LEFT_MID, -4, charging(n.battery) ? 0 : -1);
-        set_color(r.pct, battery_ink(n.battery, col::INK));
+        set_color(r.pct, bat_old ? col::MUTED : battery_ink(n.battery, col::INK));
         signal_set(r.bars, n.stale ? 0 : n.signal, n.stale ? 0xE3D3B5 : col::LINE);
         if (n.dist_m >= 0)
             set_text(r.dist, format_distance(n.dist_m));

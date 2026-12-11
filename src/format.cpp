@@ -2,6 +2,7 @@
 #include "tfield/i18n.h"
 #include "tfield/gpx.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <cstdio>
@@ -106,6 +107,15 @@ std::string chat_day(uint32_t epoch, uint32_t now, int32_t utc_off_s)
     else
         snprintf(buf, sizeof(buf), year ? "%d %s %s" : "%d %s", mday, mt[(mon + 11) % 12], iso.substr(0, 4).c_str());
     return buf;
+}
+
+uint16_t accuracy_m(const Position &p)
+{
+    if (p.acc_m)
+        return p.acc_m;
+    if (p.hdop)
+        return (uint16_t)std::max(1L, std::lround(p.hdop * 3 / 100.0));
+    return 0;
 }
 
 std::string ago_text(uint32_t s)

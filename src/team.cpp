@@ -546,10 +546,12 @@ void TeamScreen::rebuild_list()
         }
         // batería: barra (roja bajo 20 %) y porcentaje; enchufado, solo el rayo
         int pct = n.battery > 100 ? 100 : n.battery;
-        set_bg(r.bat_fill, gray ? col::MUTED : battery_ink(pct, col::INK));
+        bool bat_gray = gray || battery_old(n); // dato de batería de hace rato: en gris
+        set_bg(r.bat_fill, bat_gray ? col::MUTED : battery_ink(pct, col::INK));
         set_w(r.bat_fill, pct < 0 ? 0 : 104 * pct / 100);
         show(r.bat, !charging(n.battery));
         show(r.bolt, charging(n.battery));
+        lv_obj_set_style_image_recolor(r.bolt, c(bat_gray ? col::MUTED : col::GOOD), 0);
         char pb[12];
         if (charging(n.battery))
             pb[0] = '\0';
@@ -558,7 +560,7 @@ void TeamScreen::rebuild_list()
         else
             snprintf(pb, sizeof(pb), "--");
         set_text(r.pct, pb);
-        set_color(r.pct, gray ? col::MUTED : battery_ink(pct, col::INK));
+        set_color(r.pct, bat_gray ? col::MUTED : battery_ink(pct, col::INK));
         ui::align(r.pct, LV_ALIGN_TOP_RIGHT, -5, 60);
         signal_set(r.bars, n.stale ? 0 : n.signal, n.stale ? 0xE3D3B5 : col::LINE);
         set_text(r.hops, format_hops(n.hops));
@@ -692,12 +694,16 @@ void TeamScreen::refresh_detail()
         return s;
     };
     std::string bl = tr("bater\xC3\xAD" "a");
-    if (n->voltage > 0 && !charging(n->battery)) { // enchufado, el voltaje es el del USB
+    bool bat_old = battery_old(*n);
+    if (bat_old) // de hace rato: cuándo llegó (o que es de antes de encender)
+        bl += " \xC2\xB7 " + (n->bat_age_s == 0xffffffff ? tr("dato antiguo") : ago_text(n->bat_age_s));
+    else if (n->voltage > 0 && !charging(n->battery)) { // enchufado, el voltaje es el del USB
         snprintf(buf, sizeof(buf), " \xC2\xB7 %.2f V", n->voltage);
         bl += comma(buf);
     }
     set_text(d_tlbl_[1], bl);
     show(d_bolt_, charging(n->battery));
+    lv_obj_set_style_image_recolor(d_bolt_, c(bat_old ? col::MUTED : col::GOOD), 0);
     if (charging(n->battery)) // enchufado: solo el rayo
         set_text(d_tval_[1], "");
     else if (n->battery >= 0) {
@@ -705,9 +711,9 @@ void TeamScreen::refresh_detail()
         set_text(d_tval_[1], buf);
     } else
         set_text(d_tval_[1], "--");
-    uint32_t bbg = n->battery < 0 ? col::SURF : n->battery < 20 ? 0xFCEBEB : n->battery < 40 ? col::AMBER_BG : 0xEAF3DE;
+    uint32_t bbg = n->battery < 0 || bat_old ? col::SURF : n->battery < 20 ? 0xFCEBEB : n->battery < 40 ? col::AMBER_BG : 0xEAF3DE;
     set_bg(d_tile_[1], bbg);
-    set_color(d_tval_[1], battery_ink(n->battery, col::INK));
+    set_color(d_tval_[1], bat_old ? col::MUTED : battery_ink(n->battery, col::INK));
     // señal: SNR grande, RSSI chico
     snprintf(buf, sizeof(buf), "%s%d dBm", n->rssi < 0 ? "\xE2\x88\x92" : "", std::abs(n->rssi));
     set_text(d_tlbl_[2], tr("se\xC3\xB1" "al \xC2\xB7 ") + std::string(buf));

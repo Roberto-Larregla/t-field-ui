@@ -77,6 +77,18 @@ TEST(formato_varios)
     CHECK_EQ(format_daylight(369), std::string("6 h 09"));
 }
 
+TEST(precision_estimada)
+{
+    Position p;
+    CHECK_EQ(accuracy_m(p), 0);  // nada que decir: no "±0 m"
+    p.hdop = 150;                // HDOP 1,5 × 3 m
+    CHECK_EQ(accuracy_m(p), 5);
+    p.hdop = 10;
+    CHECK_EQ(accuracy_m(p), 1);  // nunca 0 si hay dato
+    p.acc_m = 7;                 // la del receptor manda
+    CHECK_EQ(accuracy_m(p), 7);
+}
+
 TEST(utf8)
 {
     std::string s = "\xC3\xB1" "and\xC3\xBA"; // "ñandú"

@@ -1067,12 +1067,16 @@ void MapScreen::redraw()
     // --- Coordenadas (antes de los marcadores: las etiquetas las evitan)
     bool strip_on = ruler_;
     if (follow_ && pos_.valid) {
-        char acc[16];
-        snprintf(acc, sizeof(acc), tr("  \xC2\xB1%u m"), pos_.acc_m);
+        char acc[16] = "";
+        if (uint16_t a = accuracy_m(pos_)) // sin dato de precisión, nada (no "±0 m")
+            snprintf(acc, sizeof(acc), tr("  \xC2\xB1%u m"), a);
         set_text(coords_, format_utm(to_utm(pos_.lat, pos_.lon)) + acc);
         show(cross_, false);
     } else {
-        set_text(coords_, tr("Centro  ") + format_utm(to_utm(clat_, clon_)));
+        if (clat_ == 0 && clon_ == 0) // nunca hubo posición: no hay un centro que dar
+            set_text(coords_, tr("Sin posici\xC3\xB3n GPS todav\xC3\xAD" "a"));
+        else
+            set_text(coords_, tr("Centro  ") + format_utm(to_utm(clat_, clon_)));
     }
     if (!follow_ || ruler_) {
         show(cross_, true);
@@ -1134,7 +1138,7 @@ void MapScreen::place_me()
     bool me_in = false;
     if (pos_.valid) {
         me_in = to_screen(pos_.lat, pos_.lon, mx, my);
-        int32_t r = (int32_t)std::clamp(pos_.acc_m / mpp, 8.0, 70.0);
+        int32_t r = (int32_t)std::clamp(accuracy_m(pos_) / mpp, 8.0, 70.0);
         lv_obj_set_size(me_halo_, r * 2, r * 2);
         lv_obj_set_pos(me_halo_, mx - r, my - r);
         lv_obj_set_pos(me_dot_, mx - 6, my - 6);
@@ -1142,8 +1146,9 @@ void MapScreen::place_me()
     show(me_halo_, me_in);
     show(me_dot_, me_in);
     if (follow_ && pos_.valid) {
-        char acc[16];
-        snprintf(acc, sizeof(acc), tr("  \xC2\xB1%u m"), pos_.acc_m);
+        char acc[16] = "";
+        if (uint16_t a = accuracy_m(pos_)) // sin dato de precisión, nada (no "±0 m")
+            snprintf(acc, sizeof(acc), tr("  \xC2\xB1%u m"), a);
         set_text(coords_, format_utm(to_utm(pos_.lat, pos_.lon)) + acc);
     }
     update_strip();

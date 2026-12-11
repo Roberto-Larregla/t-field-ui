@@ -181,6 +181,24 @@ APP_TEST(sos_destinos_y_confirmaciones)
     CHECK(!th::visible_text("SOS activo"));
 }
 
+// Sin dato de precisión del GPS no se dice "±0 m" (ni en el mapa ni en el SOS); con HDOP, se estima
+APP_TEST(sin_precision_no_dice_0_m)
+{
+    Position p = app->position();
+    p.valid = true;
+    p.acc_m = 0;
+    p.hdop = 0;
+    app->set_position(p);
+    CHECK(app->sos_text().find("\xC2\xB1") == std::string::npos);
+    app->show(ScreenId::Map);
+    th::tick(50);
+    CHECK(!th::visible_text("\xC2\xB1" "0 m"));
+    p.hdop = 120;
+    app->set_position(p);
+    th::tick(50);
+    CHECK(app->sos_text().find("\xC2\xB1" "4m ") != std::string::npos);
+}
+
 APP_TEST(sos_sin_destinos)
 {
     Settings s = app->settings();
@@ -513,6 +531,50 @@ APP_TEST(pedir_posiciones_sin_gps)
     CHECK(!th::visible_text("Posici\xC3\xB3n recibida"));
     app->position_received(4);
     CHECK(th::visible_text("Posici\xC3\xB3n recibida"));
+}
+
+// La batería de un compañero de hace rato (o de antes de encender) va en gris y dice de cuándo
+// es; al pedir posiciones también se pide la batería vieja.
+APP_TEST(bateria_vieja_de_un_companero)
+{
+    std::vector<TeamNode> t = app->nodes();
+    for (auto &n : t) {
+        if (n.num == 4)
+            n.battery = 101, n.bat_age_s = 2 * 3600 + 300; // "enchufado" hace 2 h
+        if (n.num == 2)
+            n.battery = 64, n.bat_age_s = 600;
+        if (n.num == 3)
+            n.battery = 18, n.bat_age_s = 0xffffffff; // de antes de encender
+    }
+    app->set_team(t);
+    app->show_node(4);
+    th::tick(5);
+    CHECK(th::visible_text("hace 2 h"));
+    app->show_node(2);
+    th::tick(5);
+    CHECK(th::visible_text("bater\xC3\xAD" "a \xC2\xB7 3,92 V")); // reciente: el voltaje, como siempre
+    CHECK(!th::visible_text("dato antiguo"));
+    app->show_node(3);
+    th::tick(5);
+    CHECK(th::visible_text("dato antiguo"));
+    CHECK(battery_old(t[0]) == (t[0].bat_age_s > BATTERY_OLD_S && t[0].battery >= 0));
+    app->show(ScreenId::Home);
+    th::tick(5);
+    app->show(ScreenId::Team);
+    rec.bat_requests.clear();
+    rec.pos_requests.clear();
+    app->request_team_positions();
+    auto asked = [](uint32_t num) {
+        return std::find(rec.bat_requests.begin(), rec.bat_requests.end(), num) != rec.bat_requests.end();
+    };
+    CHECK(asked(4) && asked(3));
+    CHECK(!asked(2)); // de hace 10 min: no se pide
+    CHECK(!rec.pos_requests.empty());
+    rec.bat_requests.clear();
+    app->request_position(2);
+    CHECK(!asked(2));
+    app->request_position(4);
+    CHECK(asked(4));
 }
 
 // ------------------------------------------------------------------ mapa

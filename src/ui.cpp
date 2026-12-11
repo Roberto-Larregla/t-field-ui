@@ -424,7 +424,7 @@ lv_obj_t *battery(lv_obj_t *parent, int32_t x, int32_t y)
     return b;
 }
 
-void battery_set(lv_obj_t *bat, int8_t pct, uint32_t ink)
+void battery_set(lv_obj_t *bat, int8_t pct, uint32_t ink, bool old)
 {
     lv_obj_t *shell = lv_obj_get_child(bat, 0);
     lv_obj_t *nub = lv_obj_get_child(bat, 1);
@@ -434,13 +434,14 @@ void battery_set(lv_obj_t *bat, int8_t pct, uint32_t ink)
     for (lv_obj_t *o : {shell, nub, fill})
         show(o, !plugged);
     show(bolt, plugged);
+    lv_obj_set_style_image_recolor(bolt, c(old ? col::MUTED : col::GOOD), 0);
     lv_obj_set_size(bat, plugged ? 19 : 13, plugged ? 10 : 7);
     if (plugged)
         return;
     int32_t w = pct < 0 ? 0 : (pct * 7 + 50) / 100;
     if (pct > 0 && w == 0)
         w = 1;
-    uint32_t fc = battery_ink(pct, ink); // la pila entera toma el color de la carga
+    uint32_t fc = old ? col::MUTED : battery_ink(pct, ink); // la pila entera toma el color de la carga
     set_border_color(shell, fc);
     set_bg(nub, fc);
     set_bg(fill, fc);

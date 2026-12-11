@@ -65,6 +65,7 @@ std::vector<TeamNode> team(uint32_t elapsed_s)
             n.lon = lon;
         }
         n.battery = p.battery;
+        n.bat_age_s = p.heard_s + elapsed_s; // llegó con lo último que se oyó
         n.voltage = p.voltage;
         n.snr = p.snr;
         n.rssi = p.rssi;
