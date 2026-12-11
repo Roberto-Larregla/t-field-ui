@@ -8,7 +8,7 @@ name: Firmware
 on:
   push:
     branches: [main]
-    paths: ["src/**", "include/**", "fonts/**", "library.json", ".github/workflows/firmware-t-field-1-0.yml"]
+    paths: ["src/**", "include/**", "fonts/**", "library.json", ".github/workflows/firmware-t-field-v1-0.yml"]
     tags: ["v*"]
   workflow_dispatch:
     inputs:
@@ -61,7 +61,7 @@ jobs:
           path: |
             ~/.platformio
             ~/.cache/pip
-          key: pio-${{ env.FIRMWARE_REF }}-${{ hashFiles('t-field-ui/.github/workflows/firmware-t-field-1-0.yml') }}
+          key: pio-${{ env.FIRMWARE_REF }}-${{ hashFiles('t-field-ui/.github/workflows/firmware-t-field-v1-0.yml') }}
           restore-keys: pio-${{ env.FIRMWARE_REF }}- # lo ya descargado, aunque este archivo cambie
 
       - name: Build t-deck-tft
