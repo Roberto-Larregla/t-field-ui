@@ -542,6 +542,22 @@ void App::refresh_input_group()
 {
     lv_group_t *g = active_group();
     for (lv_indev_t *in = lv_indev_get_next(nullptr); in; in = lv_indev_get_next(in)) {
+        if (lv_indev_get_type(in) == LV_INDEV_TYPE_POINTER && !pointers_.count(in)) {
+            // tocar fuera del cuadro que se está escribiendo deja de escribirlo
+            pointers_.insert(in);
+            lv_indev_add_event_cb(
+                in, [](lv_event_t *e) {
+                    auto *a = static_cast<App *>(lv_event_get_user_data(e));
+                    lv_obj_t *f = lv_group_get_focused(a->active_group());
+                    if (!f || !ui::editing(f))
+                        return;
+                    for (lv_obj_t *o = static_cast<lv_obj_t *>(lv_event_get_param(e)); o; o = lv_obj_get_parent(o))
+                        if (o == f)
+                            return; // en el mismo cuadro: sigue (y el cursor va donde se tocó)
+                    ui::end_edit(f);
+                },
+                LV_EVENT_PRESSED, this);
+        }
         if (lv_indev_get_type(in) != LV_INDEV_TYPE_KEYPAD && lv_indev_get_type(in) != LV_INDEV_TYPE_ENCODER)
             continue;
         // Una pantalla que aparece con la tecla aún apretada (SOS al mantener la bola 2 s):

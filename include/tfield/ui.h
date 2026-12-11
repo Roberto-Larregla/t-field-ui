@@ -60,6 +60,8 @@ void edit_field(lv_obj_t *textarea);
 void begin_edit(lv_obj_t *textarea, bool to_end = true);
 void end_edit(lv_obj_t *textarea);
 bool editing(lv_obj_t *obj); // un cuadro de texto escribiéndose
+// Enter (o la bola) en un cuadro: a la opción siguiente, sin que el «soltar» la active
+void focus_next_after_enter(lv_group_t *group, lv_obj_t *target = nullptr);
 
 // Reconstruye un grupo con estos objetos y deja el foco donde estaba (si sigue en la lista).
 void regroup(lv_group_t *g, const std::vector<lv_obj_t *> &objs);

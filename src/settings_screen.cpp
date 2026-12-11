@@ -513,7 +513,7 @@ void SettingsScreen::on_text(lv_event_t *e)
     if (r.commit && (!r.current || v != r.current()))
         r.commit(v);
     if (lv_event_get_code(e) == LV_EVENT_READY)
-        lv_group_focus_next(s->group);
+        focus_next_after_enter(s->group);
     s->refresh_rows();
 }
 

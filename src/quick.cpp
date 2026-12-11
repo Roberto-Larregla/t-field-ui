@@ -51,6 +51,9 @@ void QuickScreen::create(App *app)
         lv_obj_set_style_shadow_width(ta, 0, 0);
         lv_obj_set_style_outline_width(ta, 0, LV_STATE_FOCUS_KEY);
         lv_obj_add_event_cb(ta, on_change, LV_EVENT_VALUE_CHANGED, this);
+        lv_obj_add_event_cb(
+            ta, [](lv_event_t *e) { focus_next_after_enter(static_cast<QuickScreen *>(lv_event_get_user_data(e))->group); },
+            LV_EVENT_READY, this);
         edit_field(ta);
         lv_group_add_obj(group, ta);
         inputs_[i] = ta;

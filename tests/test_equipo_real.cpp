@@ -393,3 +393,75 @@ TEST(textos_sin_tarjeta_traducidos)
         CHECK(std::strcmp(tr(s), s) != 0);
     g_lang = prev;
 }
+
+// Enter en un cuadro termina de escribir y pasa a la opción siguiente, sin activarla
+// (antes, el «soltar» del Enter caía sobre ella: Zona horaria cambiaba sola)
+APP_TEST(enter_pasa_a_la_siguiente_sin_activarla)
+{
+    app->show(ScreenId::Settings);
+    app->show_settings_section(SettingsScreen::S_NODE);
+    th::tick(20);
+    th::kb(LV_KEY_DOWN); // «Nombre largo»
+    lv_obj_t *f = th::focused();
+    CHECK(f && lv_obj_check_type(f, &lv_textarea_class));
+    auto tz = app->settings().tz;
+    th::kb('X');
+    CHECK(ui::editing(f));
+    th::kb(0x0D); // Enter
+    th::tick(2500);
+    CHECK(!ui::editing(f));
+    CHECK(th::focused() != f); // bajó a «Zona horaria»
+    CHECK_EQ(app->settings().tz, tz); // sin cambiarla
+}
+
+// Y la bola presionada hace lo mismo que Enter
+APP_TEST(bola_presionada_pasa_a_la_siguiente_sin_activarla)
+{
+    app->show(ScreenId::Settings);
+    app->show_settings_section(SettingsScreen::S_NODE);
+    th::tick(20);
+    th::kb(LV_KEY_DOWN);
+    lv_obj_t *f = th::focused();
+    auto tz = app->settings().tz;
+    th::kb('Y');
+    th::ball_press(150);
+    th::tick(2500);
+    CHECK(!ui::editing(f));
+    CHECK(th::focused() != f);
+    CHECK_EQ(app->settings().tz, tz);
+}
+
+// Respuestas rápidas: Enter pasa a la siguiente, sin escribirla
+APP_TEST(respuestas_enter_pasa_a_la_siguiente)
+{
+    app->show(ScreenId::Messages);
+    th::tick(20);
+    app->edit_quick(0);
+    th::tick(20);
+    lv_obj_t *f = th::focused();
+    th::kb('Z');
+    CHECK(ui::editing(f));
+    th::kb(0x0D);
+    CHECK(!ui::editing(f));
+    lv_obj_t *n = th::focused();
+    CHECK(n != f && n && lv_obj_check_type(n, &lv_textarea_class) && !ui::editing(n));
+}
+
+// Tocar fuera del cuadro deja de escribir
+APP_TEST(tocar_fuera_del_cuadro_deja_de_escribir)
+{
+    app->show(ScreenId::Settings);
+    app->show_settings_section(SettingsScreen::S_NODE);
+    th::tick(20);
+    lv_obj_t *f = th::focused();
+    lv_area_t a;
+    lv_obj_get_coords(f, &a);
+    th::tap((a.x1 + a.x2) / 2, (a.y1 + a.y2) / 2);
+    CHECK(ui::editing(f));
+    th::tap(160, 10); // el título de la página
+    CHECK(!ui::editing(f));
+    th::tap((a.x1 + a.x2) / 2, (a.y1 + a.y2) / 2);
+    CHECK(ui::editing(f));
+    th::tap(160, 232); // abajo, en las notas
+    CHECK(!ui::editing(f));
+}

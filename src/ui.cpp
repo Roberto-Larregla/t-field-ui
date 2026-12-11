@@ -247,6 +247,20 @@ void begin_edit(lv_obj_t *ta, bool to_end)
     }
 }
 
+void focus_next_after_enter(lv_group_t *group, lv_obj_t *target)
+{
+    if (target)
+        lv_group_focus_obj(target);
+    else
+        lv_group_focus_next(group);
+    // el Enter se presiona aquí y se suelta allá: ese «soltar» haría clic en la opción nueva
+    for (lv_indev_t *in = lv_indev_get_next(nullptr); in; in = lv_indev_get_next(in)) {
+        lv_indev_type_t type = lv_indev_get_type(in);
+        if ((type == LV_INDEV_TYPE_KEYPAD || type == LV_INDEV_TYPE_ENCODER) && lv_indev_get_state(in) == LV_INDEV_STATE_PRESSED)
+            lv_indev_wait_release(in);
+    }
+}
+
 void end_edit(lv_obj_t *ta)
 {
     if (ta && lv_obj_has_state(ta, LV_STATE_EDITED))

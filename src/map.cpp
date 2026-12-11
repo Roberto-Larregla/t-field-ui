@@ -2343,7 +2343,7 @@ void MapScreen::build_dialog()
         dlg_name_, [](lv_event_t *e) {
             auto *s = static_cast<MapScreen *>(lv_event_get_user_data(e));
             if (lv_event_get_code(e) == LV_EVENT_READY)
-                lv_group_focus_obj(s->dlg_note_);
+                focus_next_after_enter(nullptr, s->dlg_note_);
             else if (lv_event_get_code(e) == LV_EVENT_VALUE_CHANGED)
                 s->update_dialog_hint();
         },
