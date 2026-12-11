@@ -1062,6 +1062,94 @@ std::string App::sos_text() const
     return buf;
 }
 
+static std::string join_names(const std::vector<std::string> &v);
+
+bool App::incoming_text(uint32_t from, const std::string &chat_id, const std::string &text)
+{
+    std::string name, rest;
+    SosKind k = parse_sos(text, name, rest);
+    if (k == SosKind::None)
+        return false;
+    // el chat en pantalla ya lo muestra (con la pantalla encendida y sin bloqueo)
+    bool seen = !locked() && current_ == ScreenId::Messages && messages_screen.current == chat_id;
+    auto it = std::find_if(sos_in_.begin(), sos_in_.end(), [&](const SosIn &s) { return s.num == from; });
+    if (seen) {
+        if (it != sos_in_.end())
+            sos_in_.erase(it);
+    } else {
+        if (it == sos_in_.end()) // el SOS llega por varios caminos (canal, equipo, directo): uno por nodo
+            it = sos_in_.insert(sos_in_.end(), SosIn{});
+        it->num = from;
+        it->name = name;
+        it->chat_id = chat_id;
+        it->rest = rest;
+        it->cancelled = k == SosKind::Cancelled;
+    }
+    refresh_sos_in();
+    return true;
+}
+
+void App::refresh_sos_in()
+{
+    if (sos_in_.empty()) {
+        ui::show(sos_in_band_, false);
+        return;
+    }
+    if (!sos_in_band_) {
+        sos_in_band_ = ui::box(lv_layer_top(), 0, 0, SCREEN_W, 16, SOS_RED);
+        lv_obj_add_flag(sos_in_band_, LV_OBJ_FLAG_CLICKABLE);
+        sos_in_lbl_ = ui::label(sos_in_band_, &tfield_font_12b, col::SURF, "");
+        lv_obj_set_width(sos_in_lbl_, SCREEN_W - 12);
+        lv_label_set_long_mode(sos_in_lbl_, LV_LABEL_LONG_MODE_DOTS);
+        ui::align(sos_in_lbl_, LV_ALIGN_LEFT_MID, 6, 0);
+        lv_obj_add_event_cb(
+            sos_in_band_, [](lv_event_t *e) { static_cast<App *>(lv_event_get_user_data(e))->open_sos_in(); },
+            LV_EVENT_CLICKED, this);
+    }
+    std::vector<std::string> active, cancelled;
+    for (auto &s : sos_in_)
+        (s.cancelled ? cancelled : active).push_back(s.name);
+    std::string text;
+    if (active.size() == 1) {
+        const SosIn *s = nullptr;
+        for (auto &x : sos_in_)
+            if (!x.cancelled)
+                s = &x;
+        text = tr("SOS de ") + s->name + " \xC2\xB7 " + s->rest;
+    } else if (!active.empty())
+        text = tr("SOS de ") + join_names(active) + tr(" \xC2\xB7 toca para ver");
+    else if (cancelled.size() == 1)
+        text = cancelled[0] + tr(" cancel\xC3\xB3 su SOS \xC2\xB7 ") + sos_in_.back().rest;
+    else
+        text = join_names(cancelled) + tr(" cancelaron su SOS");
+    ui::set_text(sos_in_lbl_, text);
+    // rojo mientras alguien sigue pidiendo ayuda; ámbar si solo quedan cancelaciones
+    ui::set_bg(sos_in_band_, active.empty() ? col::AMBER_BG : SOS_RED);
+    ui::set_color(sos_in_lbl_, active.empty() ? col::INK : col::SURF);
+    // bajo la franja del SOS propio; con la pantalla roja del propio a la vista, espera
+    bool own_banner = sos_banner_ && !lv_obj_has_flag(sos_banner_, LV_OBJ_FLAG_HIDDEN);
+    bool own_overlay = sos_overlay_ && !lv_obj_has_flag(sos_overlay_, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_set_y(sos_in_band_, own_banner ? 16 : 0);
+    ui::show(sos_in_band_, !own_overlay);
+    lv_obj_move_foreground(sos_in_band_); // también sobre la pantalla de bloqueo
+}
+
+void App::open_sos_in()
+{
+    if (sos_in_.empty())
+        return;
+    // el más reciente que sigue activo (si no, la última cancelación)
+    const SosIn *pick = &sos_in_.back();
+    for (auto &s : sos_in_)
+        if (!s.cancelled)
+            pick = &s;
+    std::string chat = pick->chat_id;
+    if (locked())
+        return; // bloqueada: los toques no hacen nada (la franja se ve igual)
+    open_chat(chat); // ver ese chat da por vistos sus SOS
+    show(ScreenId::Messages);
+}
+
 void App::build_sos()
 {
     lv_obj_t *top = lv_layer_top();
@@ -1120,6 +1208,7 @@ void App::show_sos(bool overlay)
         ui::show(sos_overlay_, false);
         ui::show(sos_banner_, false);
         refresh_input_group();
+        refresh_sos_in();
         return;
     }
     char buf[240];
@@ -1168,6 +1257,7 @@ void App::show_sos(bool overlay)
         ui::show(sos_banner_, true);
     }
     refresh_input_group();
+    refresh_sos_in(); // la franja de un SOS recibido, bajo la propia
 }
 
 void App::sos_targets(std::vector<std::string> &chats, std::vector<uint32_t> &direct) const
@@ -1513,6 +1603,8 @@ void App::add_message(const std::string &in_id, const Message &m)
     }
     auto &list = messages_[chat_id];
     list.push_back(m);
+    // la campana de un SOS (\a, para que suene): no se dibuja
+    list.back().text.erase(std::remove(list.back().text.begin(), list.back().text.end(), '\a'), list.back().text.end());
     if (!list.back().epoch)
         list.back().epoch = status_.epoch; // hora de llegada (para el borrado automático)
     msg_rev_[chat_id]++;
@@ -1550,7 +1642,8 @@ void App::add_message(const std::string &in_id, const Message &m)
     for (auto &ch : chats_) {
         if (ch.id == chat_id) {
             ch.time = m.time;
-            ch.preview = m.mine ? tr("T\xC3\xBA: ") + m.text : (ch.is_channel ? m.from + ": " + m.text : m.text);
+            const std::string &txt = list.back().text;
+            ch.preview = m.mine ? tr("T\xC3\xBA: ") + txt : (ch.is_channel ? m.from + ": " + txt : txt);
             if (!m.mine && !(current_ == ScreenId::Messages && messages_screen.current == chat_id))
                 ch.unread++;
         }
@@ -1756,6 +1849,11 @@ void App::open_chat(const std::string &chat_id)
     for (auto &ch : chats_)
         if (ch.id == chat_id)
             ch.unread = 0;
+    size_t before = sos_in_.size();
+    sos_in_.erase(std::remove_if(sos_in_.begin(), sos_in_.end(), [&](const SosIn &s) { return s.chat_id == chat_id; }),
+                  sos_in_.end());
+    if (sos_in_.size() != before)
+        refresh_sos_in();
     messages_screen.current = chat_id;
     publish_chats();
 }
@@ -1844,7 +1942,7 @@ void App::rebuild_ui()
 
     // lo viejo se borra al final, cuando ya se muestra lo nuevo
     std::vector<lv_obj_t *> old_objs = {home.screen, messages_screen.screen, quick_screen.screen, map_screen.screen,
-                                        team_screen.screen, settings_screen.screen, sos_banner_, sos_overlay_};
+                                        team_screen.screen, settings_screen.screen, sos_banner_, sos_overlay_, sos_in_band_};
     std::vector<lv_group_t *> old_groups = {home.group, messages_screen.group, quick_screen.group, settings_screen.group,
                                             sos_group_};
     map_screen.release(old_groups);
@@ -1860,6 +1958,7 @@ void App::rebuild_ui()
     sos_group_ = nullptr;
     sos_banner_ = sos_banner_lbl_ = sos_overlay_ = sos_info_ = sos_count_ = sos_cancel_lbl_ = sos_cancel_fill_ = nullptr;
     sos_direct_ = nullptr;
+    sos_in_band_ = sos_in_lbl_ = nullptr;
 
     home.create(this);
     messages_screen.create(this);
@@ -1895,6 +1994,7 @@ void App::rebuild_ui()
     map_screen.set_track(track_);
     home.set_recording(track_.recording);
     refresh_lock();
+    refresh_sos_in();
     map_screen.set_saved_tracks(saved_tracks_);
     team_screen.show_all(team_all);
     messages_screen.current = chat;

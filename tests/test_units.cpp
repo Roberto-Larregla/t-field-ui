@@ -89,6 +89,27 @@ TEST(precision_estimada)
     CHECK_EQ(accuracy_m(p), 7);
 }
 
+TEST(reconocer_sos)
+{
+    std::string name, rest;
+    CHECK(parse_sos("SOS RT02 19H 340621 6217250 \xC2\xB1" "5m 600m 09:54\a", name, rest) == SosKind::Active);
+    CHECK_EQ(name, std::string("RT02"));
+    CHECK_EQ(rest, std::string("19H 340621 6217250 \xC2\xB1" "5m 600m 09:54"));
+    CHECK(parse_sos("SOS EQ1 7K 500000 9000000 12m 10:01", name, rest) == SosKind::Active);
+    CHECK(parse_sos("SOS RT02 sin posici\xC3\xB3n GPS 09:54", name, rest) == SosKind::Active);
+    CHECK_EQ(rest, std::string("sin posici\xC3\xB3n GPS 09:54"));
+    CHECK(parse_sos("SOS RT02 no GPS position 09:54", name, rest) == SosKind::Active);
+    CHECK(parse_sos("SOS cancelado RT02 10:02", name, rest) == SosKind::Cancelled);
+    CHECK_EQ(name, std::string("RT02"));
+    CHECK_EQ(rest, std::string("10:02"));
+    CHECK(parse_sos("SOS cancelled RT02 10:02", name, rest) == SosKind::Cancelled);
+    // lo que no es un SOS de T-Field
+    CHECK(parse_sos("SOS", name, rest) == SosKind::None);
+    CHECK(parse_sos("SOS ayuda por favor", name, rest) == SosKind::None);
+    CHECK(parse_sos("Hola SOS RT02 19H 1 2", name, rest) == SosKind::None);
+    CHECK(parse_sos("SOS?", name, rest) == SosKind::None);
+}
+
 TEST(utf8)
 {
     std::string s = "\xC3\xB1" "and\xC3\xBA"; // "ñandú"

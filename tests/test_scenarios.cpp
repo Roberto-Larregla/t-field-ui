@@ -199,6 +199,61 @@ APP_TEST(sin_precision_no_dice_0_m)
     CHECK(app->sos_text().find("\xC2\xB1" "4m ") != std::string::npos);
 }
 
+// Un SOS de otro equipo: franja roja arriba, en todas las pantallas, hasta verlo
+APP_TEST(sos_recibido_franja_hasta_verlo)
+{
+    const std::string sos = "SOS EQ2 19H 340621 6217250 \xC2\xB1" "5m 600m 09:54\a";
+    Message m;
+    m.from = "EQ2";
+    m.text = sos;
+    app->add_message("terreno", m);
+    CHECK(app->incoming_text(2, "terreno", sos));
+    CHECK_EQ(app->sos_alerts(), (size_t)1);
+    th::tick(20);
+    CHECK(th::visible_text("SOS de EQ2 \xC2\xB7 19H 340621 6217250"));
+    // la campana no se dibuja
+    CHECK(!th::visible_text("\a"));
+    // el mismo SOS por otro camino (directo): sigue siendo uno
+    app->incoming_text(2, "node:2", sos);
+    CHECK_EQ(app->sos_alerts(), (size_t)1);
+    // un mensaje normal no
+    CHECK(!app->incoming_text(3, "terreno", "Voy en camino"));
+    // en otra pantalla, sigue ahí
+    app->show(ScreenId::Settings);
+    th::tick(20);
+    CHECK(th::visible_text("SOS de EQ2"));
+    // bloqueada también se ve
+    app->lock();
+    th::tick(20);
+    CHECK(th::visible_text("SOS de EQ2"));
+    app->unlock();
+    th::tick(20);
+    // tocarla abre el chat y la quita
+    th::tap(150, 8);
+    th::tick(20);
+    CHECK(app->current() == ScreenId::Messages);
+    CHECK_EQ(app->sos_alerts(), (size_t)0);
+    CHECK(!th::visible_text("SOS de EQ2"));
+    // con ese chat a la vista, uno nuevo no pone franja
+    app->incoming_text(2, "node:2", sos);
+    CHECK_EQ(app->sos_alerts(), (size_t)0);
+    // la cancelación: franja ámbar hasta verla
+    app->show(ScreenId::Home);
+    app->incoming_text(2, "terreno", "SOS cancelado EQ2 10:02");
+    th::tick(20);
+    CHECK(th::visible_text("EQ2 cancel\xC3\xB3 su SOS"));
+    app->open_chat("terreno");
+    CHECK_EQ(app->sos_alerts(), (size_t)0);
+    // con el SOS propio activo, la franja va bajo la propia
+    app->incoming_text(4, "terreno", "SOS BASE 19H 1 2 3m 10:05");
+    app->trigger_sos();
+    th::key(LV_KEY_ESC); // cierra la pantalla roja propia
+    th::tick(20);
+    CHECK(th::visible_text("SOS de BASE"));
+    CHECK(th::visible_text("SOS activo"));
+    app->cancel_sos();
+}
+
 APP_TEST(sos_sin_destinos)
 {
     Settings s = app->settings();

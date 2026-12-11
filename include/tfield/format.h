@@ -21,7 +21,12 @@ std::string format_ago(uint32_t seconds);
 std::string ago_text(uint32_t seconds);
 // precisión de la posición propia en metros: la que da el receptor o, si no la da, HDOP × 3 m
 // (un receptor de hoy, a cielo abierto); 0 = no se sabe (no se muestra "±0 m")
-uint16_t accuracy_m(const Position &p); // "hace 5 min" / "5 min ago"; "ahora" / "now"
+uint16_t accuracy_m(const Position &p);
+// Un SOS de T-Field en un mensaje: "SOS RT02 19H 340621 6217250 ±5m 600m 09:54", "SOS RT02 sin
+// posición GPS 09:54" o "SOS cancelado RT02 09:54" (también en inglés; la campana \a no cuenta).
+// name: quién lo envió; rest: lo que sigue al nombre (la posición y la hora).
+enum class SosKind { None, Active, Cancelled };
+SosKind parse_sos(const std::string &text, std::string &name, std::string &rest); // "hace 5 min" / "5 min ago"; "ahora" / "now"
 // Separador de días de un chat: "Hoy", "Ayer", "Martes" (los 6 días anteriores), "3 nov" y, de
 // otro año, "28 dic 2025". epoch y now en UTC; utc_off_s: hora local − UTC.
 std::string chat_day(uint32_t epoch, uint32_t now, int32_t utc_off_s);

@@ -519,6 +519,11 @@ class App {
     void sos_ack(uint32_t num); // un miembro confirmó que recibió el SOS directo
     bool sos_active() const { return sos_active_; }
     std::string sos_text() const;
+    // Un mensaje que acaba de llegar (no los guardados de antes): si es el SOS de otro equipo
+    // ("SOS RT02 19H …" o su "SOS cancelado …"), queda una franja arriba, en todas las pantallas,
+    // hasta verlo: tocarla abre el chat. true si era un SOS (el adaptador enciende la pantalla).
+    bool incoming_text(uint32_t from, const std::string &chat_id, const std::string &text);
+    size_t sos_alerts() const { return sos_in_.size(); }
     // "20 nov 14:32" en hora local
     std::string local_date_time(uint32_t epoch) const;
     std::string local_hhmm(uint32_t epoch) const;
@@ -640,6 +645,16 @@ class App {
     void flush_backup();
     lv_timer_t *sos_timer_ = nullptr;
     lv_group_t *sos_group_ = nullptr;
+    // SOS recibidos de otros, sin ver todavía (el último de cada nodo)
+    struct SosIn {
+        uint32_t num = 0;
+        std::string name, chat_id, rest;
+        bool cancelled = false;
+    };
+    std::vector<SosIn> sos_in_;
+    lv_obj_t *sos_in_band_ = nullptr, *sos_in_lbl_ = nullptr;
+    void refresh_sos_in();
+    void open_sos_in();
     lv_obj_t *sos_banner_ = nullptr, *sos_banner_lbl_ = nullptr, *sos_overlay_ = nullptr, *sos_info_ = nullptr,
              *sos_count_ = nullptr, *sos_cancel_lbl_ = nullptr, *sos_cancel_fill_ = nullptr;
     QuickReplies quick_;

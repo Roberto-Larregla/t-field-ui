@@ -145,6 +145,8 @@ void App::build_lock()
     lv_obj_set_style_pad_column(row, 6, 0);
     tinted(row, &tfield_picto_lock_big, col::INK2);
     lock_hint_ = label(row, &tfield_font_12b, col::INK2, tr("Mant\xC3\xA9n la bola para desbloquear"));
+    if (sos_in_band_) // un SOS recibido sin ver se ve también bloqueada
+        lv_obj_move_foreground(sos_in_band_);
 }
 
 void App::refresh_lock()

@@ -3,7 +3,9 @@
 #include "tfield/gpx.h"
 
 #include <algorithm>
+#include <cctype>
 #include <cmath>
+#include <vector>
 #include <cstdlib>
 #include <cstdio>
 
@@ -116,6 +118,45 @@ uint16_t accuracy_m(const Position &p)
     if (p.hdop)
         return (uint16_t)std::max(1L, std::lround(p.hdop * 3 / 100.0));
     return 0;
+}
+
+SosKind parse_sos(const std::string &text, std::string &name, std::string &rest)
+{
+    std::string t;
+    for (char ch : text)
+        if (ch != '\a')
+            t += ch;
+    if (t.rfind("SOS ", 0) != 0)
+        return SosKind::None;
+    std::vector<std::string> w;
+    std::vector<size_t> at; // dónde empieza cada palabra
+    for (size_t i = 0; i < t.size();) {
+        while (i < t.size() && t[i] == ' ')
+            i++;
+        size_t j = t.find(' ', i);
+        if (j == std::string::npos)
+            j = t.size();
+        if (j > i)
+            w.push_back(t.substr(i, j - i)), at.push_back(i);
+        i = j;
+    }
+    auto tail = [&](size_t k) { return k < w.size() ? t.substr(at[k]) : std::string(); };
+    if (w.size() >= 3 && (w[1] == "cancelado" || w[1] == "cancelled")) {
+        name = w[2];
+        rest = tail(3);
+        return SosKind::Cancelled;
+    }
+    if (w.size() < 3)
+        return SosKind::None;
+    const std::string &z = w[2]; // zona UTM: "19H", "7K"
+    bool utm = (z.size() == 2 || z.size() == 3) && std::isdigit((unsigned char)z[0]) &&
+               (z.size() == 2 || std::isdigit((unsigned char)z[1])) && z.back() >= 'C' && z.back() <= 'X';
+    bool nopos = w.size() >= 4 && ((z == "sin" && w[3].rfind("posici", 0) == 0) || (z == "no" && w[3] == "GPS"));
+    if (!utm && !nopos)
+        return SosKind::None;
+    name = w[1];
+    rest = tail(2);
+    return SosKind::Active;
 }
 
 std::string ago_text(uint32_t s)
