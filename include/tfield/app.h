@@ -480,7 +480,7 @@ class App {
     void show_node_on_map(uint32_t num);   // mapa centrado en el nodo, con su rastro
     void open_direct_chat(uint32_t num);
     void request_position(uint32_t num);
-    void position_received(uint32_t num);  // respuesta del firmware
+    void position_received(uint32_t num, bool with_position = true); // respuesta (sin posición: no tiene GPS todavía)
     int request_team_positions();          // a todo mi equipo de una vez
     void refresh_nodes() { if (on_refresh_nodes) on_refresh_nodes(); } // la lista de nodos, ya
     void traceroute(uint32_t num);
@@ -616,6 +616,7 @@ class App {
     bool auto_channel_ = false;
     uint32_t next_invite_ = 1;
     std::vector<uint32_t> pos_wait_; // pedidos de posición a todo el equipo
+    std::vector<uint32_t> pos_none_; // los que contestaron sin posición
     size_t pos_total_ = 0;
     bool settings_pending_ = false;
     lv_timer_t *settings_timer_ = nullptr;

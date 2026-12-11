@@ -494,6 +494,27 @@ APP_TEST(pedir_posiciones)
     CHECK(th::visible_text("en contacto"));
 }
 
+// Un compañero sin GPS contesta "sin posición": no se anuncia como posición recibida
+APP_TEST(pedir_posiciones_sin_gps)
+{
+    app->show(ScreenId::Team);
+    CHECK_EQ(app->request_team_positions(), 3);
+    app->position_received(2);
+    app->position_received(4, false);
+    CHECK(th::visible_text("2 de 3"));
+    app->position_received(3);
+    CHECK(th::visible_text("Sin posici\xC3\xB3n: "));
+    CHECK(!th::visible_text("Llegaron las 3"));
+    // en la ficha del nodo
+    app->show_node(4);
+    app->request_position(4);
+    app->position_received(4, false);
+    CHECK(th::visible_text("Contest\xC3\xB3 sin posici\xC3\xB3n"));
+    CHECK(!th::visible_text("Posici\xC3\xB3n recibida"));
+    app->position_received(4);
+    CHECK(th::visible_text("Posici\xC3\xB3n recibida"));
+}
+
 // ------------------------------------------------------------------ mapa
 APP_TEST(mapa_sin_gps_y_rutas)
 {

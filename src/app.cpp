@@ -398,15 +398,27 @@ void App::request_position(uint32_t num)
         on_request_position(num);
 }
 
-void App::position_received(uint32_t num)
+void App::position_received(uint32_t num, bool with_position)
 {
-    team_screen.set_status(num, tr("Posici\xC3\xB3n recibida a las ") + now_hhmm(), col::GREEN);
+    if (with_position)
+        team_screen.set_status(num, tr("Posici\xC3\xB3n recibida a las ") + now_hhmm(), col::GREEN);
+    else // contestó, pero no tiene una posición que dar (sin GPS o sin señal del GPS todavía)
+        team_screen.set_status(num, tr("Contest\xC3\xB3 sin posici\xC3\xB3n (sin GPS) \xC2\xB7 ") + now_hhmm(), col::AMBER);
     auto it = std::find(pos_wait_.begin(), pos_wait_.end(), num);
     if (it == pos_wait_.end())
         return;
     pos_wait_.erase(it);
+    if (!with_position)
+        pos_none_.push_back(num);
     size_t got = pos_total_ - pos_wait_.size();
     if (pos_wait_.empty()) {
+        if (!pos_none_.empty()) {
+            std::string none;
+            for (uint32_t n : pos_none_)
+                none += (none.empty() ? "" : ", ") + node_name(team_, n);
+            team_screen.set_note(tr("Sin posici\xC3\xB3n: ") + none + " \xC2\xB7 " + now_hhmm(), col::AMBER);
+            return;
+        }
         team_screen.set_note(pos_total_ == 1 ? tr("Lleg\xC3\xB3 la posici\xC3\xB3n \xC2\xB7 ") + now_hhmm()
                                              : tr("Llegaron las ") + std::to_string(pos_total_) + tr(" posiciones \xC2\xB7 ") + now_hhmm(),
                              col::GREEN);
@@ -430,6 +442,7 @@ std::vector<const TeamNode *> App::team_people() const
 int App::request_team_positions()
 {
     pos_wait_.clear();
+    pos_none_.clear();
     for (auto *n : team_people()) {
         pos_wait_.push_back(n->num);
         if (on_request_position)

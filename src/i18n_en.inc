@@ -1,6 +1,8 @@
 // Generado: textos de la interfaz en español -> inglés (ver tr() en i18n.cpp)
 {"Pidiendo su posici\xC3\xB3n a ", "Requesting position from "},
 {"Posici\xC3\xB3n recibida a las ", "Position received at "},
+{"Contest\xC3\xB3 sin posici\xC3\xB3n (sin GPS) \xC2\xB7 ", "Answered without a position (no GPS) \xC2\xB7 "},
+{"Sin posici\xC3\xB3n: ", "No position: "},
 {"Lleg\xC3\xB3 la posici\xC3\xB3n \xC2\xB7 ", "Position received \xC2\xB7 "},
 {"Llegaron las ", "All "},
 {" posiciones \xC2\xB7 ", " positions received \xC2\xB7 "},
