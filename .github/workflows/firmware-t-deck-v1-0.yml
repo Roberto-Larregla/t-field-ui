@@ -71,6 +71,17 @@ jobs:
           open(p, 'w').write(s.replace(key, key + extra))
           EOF
           grep -n "COREDUMP" firmware/variants/esp32s3/t-deck/platformio.ini
+          # the black box also hooks the panic handler: each core leaves where it was and which
+          # interrupts were pending, so an interrupt watchdog says which interrupt held a core
+          python3 - <<'EOF'
+          p = 'firmware/variants/esp32s3/t-deck/platformio.ini'
+          s = open(p).read()
+          key = '  -D INPUTDRIVER_I2C_KBD_TYPE=0x55\n'
+          assert s.count(key) == 1, 'build_flags of t-deck-tft not found'
+          extra = '  -D BLACKBOX_PANIC_WRAP=1\n  -Wl,--wrap=panicHandler\n'
+          open(p, 'w').write(s.replace(key, key + extra))
+          EOF
+          grep -n "BLACKBOX_PANIC_WRAP\|wrap=panicHandler" firmware/variants/esp32s3/t-deck/platformio.ini
 
       - uses: actions/setup-python@v5
         with:
