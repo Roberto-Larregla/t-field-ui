@@ -111,6 +111,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REL: ${{ inputs.release || github.ref_name }}
         run: |
+          # GitHub refuses this token a tag on a commit whose workflows differ from main's (they
+          # changed during the build): check before deleting anything, or the release is lost
+          main_wf=$(gh api "repos/$GITHUB_REPOSITORY/contents/.github?ref=main" -q '.[] | select(.name == "workflows") | .sha')
+          this_wf=$(git -C t-field-ui rev-parse HEAD:.github/workflows)
+          if [ "$main_wf" != "$this_wf" ]; then
+            echo "::error::The workflows on main changed during the build: run it again from main. The release was not touched."
+            exit 1
+          fi
           # a clean release: if this version already exists, it is replaced (release and tag)
           gh release delete "$REL" -R "$GITHUB_REPOSITORY" --cleanup-tag --yes 2>/dev/null || true
           name="t-field-ui-${REL}-t-deck.factory.bin"
