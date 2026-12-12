@@ -52,6 +52,25 @@ jobs:
           EOF
           sed -i -E "s#https://github.com/meshtastic/device-ui/archive/[0-9a-f]+\.zip#symlink://$PWD/device-ui#" firmware/platformio.ini
           grep -n "symlink://" firmware/platformio.ini
+          # a core dump in flash after a crash (Meshtastic turns it off): the black box reads the
+          # task and the addresses from it, so a restart on battery says where the program was
+          python3 - <<'EOF'
+          p = 'firmware/variants/esp32s3/t-deck/platformio.ini'
+          s = open(p).read()
+          key = '  ${device-ui_base.custom_sdkconfig}\n'
+          assert s.count(key) == 1, 'custom_sdkconfig of t-deck-tft not found'
+          extra = ''.join('  %s\n' % l for l in [
+              'CONFIG_ESP_COREDUMP_ENABLE=y',
+              'CONFIG_ESP32_ENABLE_COREDUMP=y',
+              'CONFIG_ESP_COREDUMP_ENABLE_TO_NONE=n',
+              'CONFIG_ESP_COREDUMP_ENABLE_TO_FLASH=y',
+              'CONFIG_ESP_COREDUMP_DATA_FORMAT_ELF=y',
+              'CONFIG_ESP_COREDUMP_CHECKSUM_CRC32=y',
+              'CONFIG_ESP_COREDUMP_MAX_TASKS_NUM=16',
+          ])
+          open(p, 'w').write(s.replace(key, key + extra))
+          EOF
+          grep -n "COREDUMP" firmware/variants/esp32s3/t-deck/platformio.ini
 
       - uses: actions/setup-python@v5
         with:
@@ -75,8 +94,8 @@ jobs:
           cd firmware
           pio run -e t-deck-tft
           # the black box reads the core dump ESP-IDF leaves in flash after a crash: say if it is on
-          cfg=$(find ~/.platformio/packages -path "*esp32s3*" -name sdkconfig | head -n 1)
-          echo "::notice title=core dump::$(grep -hE '^CONFIG_ESP_COREDUMP_(ENABLE_TO_FLASH|DATA_FORMAT_ELF|MAX_TASKS_NUM)=' "$cfg" | tr '\n' ' ') ($cfg)"
+          h=$(find ~/.platformio/packages/framework-arduinoespressif32-libs -path "*esp32s3*" -name sdkconfig.h | head -n 1)
+          echo "::notice title=core dump::$(grep -hE 'define CONFIG_ESP_COREDUMP_(ENABLE_TO_[A-Z]+|DATA_FORMAT_[A-Z]+|MAX_TASKS_NUM) ' "$h" | sed 's/#define CONFIG_ESP_COREDUMP_//' | tr '\n' ' ') ($h)"
 
       - uses: actions/upload-artifact@v4
         with:
