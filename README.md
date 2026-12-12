@@ -114,7 +114,7 @@ Format the card as FAT32 or exFAT. T-Field UI reads base maps from `/maps` and c
 /tfield/puntos.gpx                 waypoints (GPX)
 ```
 
-Each folder in `/maps` is a base map: the button at the top of the map shows the current one and lets you pick another. Without a card, or outside the tiles, the map shows a UTM grid. GPX files open in QGIS, Google Earth and most GPS apps.
+Each folder in `/maps` is a base map: the button at the top of the map shows the current one and lets you pick another. The map opens at a zoom level the base map has; you can zoom up to two levels past its last one (its tiles are shown enlarged) or before its first one (its tiles are joined, scaled down). Without a card, or outside the tiles, the map shows a UTM grid. GPX files open in QGIS, Google Earth and most GPS apps.
 
 The card is looked for only at startup: if you insert it with the T-Deck on, restart it. Without a card, "Record", "Mark" and "Routes" are greyed out with a "no SD card" note; points your team shares still show, but are lost when you turn it off.
 

@@ -114,7 +114,7 @@ Formatea la tarjeta en FAT32 o exFAT. T-Field UI lee los mapas base de `/maps` y
 /tfield/puntos.gpx                 puntos (GPX)
 ```
 
-Cada carpeta de `/maps` es un mapa base: el botón de arriba del mapa muestra el actual y permite elegir otro. Sin tarjeta, o fuera de las teselas, el mapa muestra una cuadrícula UTM. Los GPX se abren en QGIS, Google Earth y la mayoría de las apps de GPS.
+Cada carpeta de `/maps` es un mapa base: el botón de arriba del mapa muestra el actual y permite elegir otro. El mapa abre en un zoom que el mapa base trae; se puede acercar hasta dos niveles más allá del último (sus teselas se ven ampliadas) o alejar hasta dos antes del primero (sus teselas se juntan, reducidas). Sin tarjeta, o fuera de las teselas, el mapa muestra una cuadrícula UTM. Los GPX se abren en QGIS, Google Earth y la mayoría de las apps de GPS.
 
 La tarjeta se busca solo al encender: si la pones con la T-Deck encendida, reiníciala. Sin tarjeta, «Grabar», «Marcar» y «Rutas» aparecen en gris con el aviso «sin tarjeta SD»; los puntos que comparte el equipo se ven igual, pero se pierden al apagar.
 

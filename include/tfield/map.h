@@ -21,6 +21,8 @@ class TileSource {
     virtual ~TileSource() = default;
     virtual const char *name() const = 0;          // "Topográfico"
     virtual const char *attribution() const { return ""; }
+    // Zooms que el mapa trae de verdad. Hasta MapScreen::ZOOM_BEYOND niveles más allá, la
+    // pantalla amplía las teselas del último nivel o reduce las del primero.
     virtual uint8_t min_zoom() const { return 1; }
     virtual uint8_t max_zoom() const { return 18; }
     // Devuelve nullptr si la tesela no existe (zona sin cobertura).
@@ -55,6 +57,11 @@ class MapScreen {
     size_t ruler_points() const { return rpts_.size(); }
     double ruler_distance_m() const { return ruler_total_m(); }
     uint8_t zoom() const { return zoom_; }
+    // Fuera de los zooms del mapa base, hasta 2 niveles: se amplía la tesela del último nivel
+    // (zoom 15 y 16 con un mapa hasta el 14) o se juntan las del primero (6 y 7 si empieza en 8)
+    static constexpr int ZOOM_BEYOND = 2;
+    void zoom_limits(int &lo, int &hi, bool native) const;
+    size_t synth_tiles() const { return synth_.size(); } // teselas ampliadas o reducidas en memoria
     void set_pan_mode(bool on);
     bool dialog_open() const { return dlg_kind_ != DLG_NONE || share_open_; }
     // Al rehacer la interfaz (tema o idioma): lo que se estaba viendo vuelve igual
@@ -196,6 +203,17 @@ class MapScreen {
 
     // objetos del mapa
     lv_obj_t *tiles_[6]{};
+    // teselas hechas en la pantalla fuera de los zooms del mapa (ampliadas o reducidas)
+    struct Synth {
+        uint64_t key;
+        lv_image_dsc_t *img;
+    };
+    std::vector<Synth> synth_;
+    const lv_image_dsc_t *base_tile(TileSource *src, uint32_t x, uint32_t y, std::vector<uint64_t> &keys,
+                                    std::vector<uint64_t> &made);
+    void keep_synth(const std::vector<uint64_t> &made); // suelta las que ya no se ven
+    void free_synth();
+    void fit_zoom_to_layer(); // con otro mapa base, un zoom que ese mapa traiga
     lv_obj_t *grid_[16]{};
     std::vector<lv_point_precise_t> grid_pts_;
     Poly track_poly_, route_poly_, trail_poly_;

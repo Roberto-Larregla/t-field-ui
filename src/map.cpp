@@ -9,6 +9,13 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
+// lv_image_cache_drop(): lvgl.h no lo exporta en la 9.6
+#if __has_include("misc/cache/lv_cache.h")
+#include "misc/cache/lv_cache.h"
+#elif __has_include("src/misc/cache/lv_cache.h")
+#include "src/misc/cache/lv_cache.h"
+#endif
 
 // pictogramas (fonts/tfield_pictos.c, C): fuera del namespace
 LV_IMAGE_DECLARE(tfield_picto_layers);
@@ -434,9 +441,11 @@ void MapScreen::create(App *app)
 // ------------------------------------------------------------- datos
 void MapScreen::set_layers(const std::vector<TileSource *> &layers)
 {
+    free_synth();
     layers_ = layers;
     if (layer_ >= (int)layers_.size())
         layer_ = layers_.empty() ? -1 : 0;
+    fit_zoom_to_layer(); // la pantalla abre en un zoom que el mapa trae
     redraw();
 }
 
@@ -564,16 +573,228 @@ void MapScreen::on_enter()
 
 void MapScreen::zoom_by(int delta)
 {
-    int lo = 3, hi = 18;
-    if (layer_ >= 0 && layer_ < (int)layers_.size()) {
-        lo = std::max<int>(lo, layers_[layer_]->min_zoom());
-        hi = std::min<int>(hi, layers_[layer_]->max_zoom());
-    }
+    int lo, hi;
+    zoom_limits(lo, hi, false); // hasta 2 niveles más allá del mapa base
     int z = std::clamp((int)zoom_ + delta, lo, hi);
     if (z == zoom_)
         return;
     zoom_ = (uint8_t)z;
     redraw();
+}
+
+void MapScreen::zoom_limits(int &lo, int &hi, bool native) const
+{
+    lo = 3, hi = 18;
+    if (layer_ < 0 || layer_ >= (int)layers_.size())
+        return; // sin mapa base: la cuadrícula UTM sirve en cualquier zoom
+    int a = layers_[layer_]->min_zoom(), b = layers_[layer_]->max_zoom();
+    if (a > b)
+        std::swap(a, b);
+    int e = native ? 0 : ZOOM_BEYOND;
+    lo = std::max(lo, a - e);
+    hi = std::min(hi, b + e);
+    if (lo > hi)
+        lo = hi = std::clamp(b, 3, 18);
+}
+
+void MapScreen::fit_zoom_to_layer()
+{
+    int lo, hi;
+    zoom_limits(lo, hi, true);
+    zoom_ = (uint8_t)std::clamp((int)zoom_, lo, hi);
+}
+
+// ---------------------------------------------------- teselas fuera de los zooms del mapa
+// Más allá del último zoom del mapa se amplía el trozo de la tesela de ese nivel que cae en
+// la pantalla (cada píxel se repite: las líneas quedan nítidas, solo más gruesas). Antes del
+// primero se juntan 4 (o 16) teselas de ese nivel, cada bloque de píxeles en su promedio.
+namespace {
+uint32_t px_bytes(const lv_image_dsc_t *d) // bytes por píxel; 0 si no se copia píxel a píxel
+{
+    uint32_t bpp = lv_color_format_get_bpp((lv_color_format_t)d->header.cf);
+    return bpp >= 8 && bpp % 8 == 0 ? bpp / 8 : 0;
+}
+
+uint32_t row_bytes(const lv_image_dsc_t *d, uint32_t b) { return d->header.stride ? d->header.stride : d->header.w * b; }
+
+lv_image_dsc_t *new_tile(const lv_image_dsc_t *like, uint32_t w, uint32_t h, uint32_t b)
+{
+    auto *d = (lv_image_dsc_t *)lv_malloc_zeroed(sizeof(lv_image_dsc_t));
+    if (!d)
+        return nullptr;
+    auto *px = (uint8_t *)lv_malloc((size_t)w * h * b); // en la T-Deck, PSRAM (128 KB)
+    if (!px) {
+        lv_free(d);
+        return nullptr;
+    }
+    d->header.magic = LV_IMAGE_HEADER_MAGIC;
+    d->header.cf = like->header.cf;
+    d->header.w = w;
+    d->header.h = h;
+    d->header.stride = w * b;
+    d->header.flags = LV_IMAGE_FLAGS_MODIFIABLE;
+    d->data = px;
+    d->data_size = w * h * b;
+    return d;
+}
+
+void free_tile(lv_image_dsc_t *d)
+{
+    lv_image_cache_drop(d);
+    lv_free((void *)d->data);
+    lv_free(d);
+}
+
+uint16_t rgb565(uint32_t c) { return (uint16_t)((((c >> 16) & 0xFF) >> 3) << 11 | (((c >> 8) & 0xFF) >> 2) << 5 | ((c & 0xFF) >> 3)); }
+
+// El cuarto (d = 1) o dieciseisavo (d = 2) (qx, qy) de la tesela src, a tamaño completo
+lv_image_dsc_t *magnify(const lv_image_dsc_t *src, int d, uint32_t qx, uint32_t qy)
+{
+    uint32_t b = px_bytes(src);
+    if (!b || !src->data)
+        return nullptr;
+    uint32_t w = src->header.w, h = src->header.h, sr = row_bytes(src, b);
+    lv_image_dsc_t *out = new_tile(src, w, h, b);
+    if (!out)
+        return nullptr;
+    uint32_t sw = w >> d, sh = h >> d, ox = qx * sw, oy = qy * sh;
+    auto *o = (uint8_t *)out->data;
+    for (uint32_t j = 0; j < h; j++) {
+        uint8_t *dst = o + (size_t)j * w * b;
+        if (j && (j * sh) / h == ((j - 1) * sh) / h) { // la misma fila de origen: se copia la anterior
+            memcpy(dst, dst - (size_t)w * b, (size_t)w * b);
+            continue;
+        }
+        const uint8_t *row = src->data + (size_t)(oy + (j * sh) / h) * sr;
+        if (b == 2) {
+            auto *r16 = (const uint16_t *)row;
+            auto *d16 = (uint16_t *)dst;
+            for (uint32_t i = 0; i < w; i++)
+                d16[i] = r16[ox + (i * sw) / w];
+        } else {
+            for (uint32_t i = 0; i < w; i++)
+                memcpy(dst + (size_t)i * b, row + (size_t)(ox + (i * sw) / w) * b, b);
+        }
+    }
+    return out;
+}
+
+// La tesela (x, y) de zoom z - d hecha con las 2^d × 2^d teselas de zoom z que cubre
+lv_image_dsc_t *shrink(TileSource *src, uint8_t z, int d, uint32_t x, uint32_t y)
+{
+    uint32_t n = 1u << d;
+    lv_image_dsc_t *out = nullptr;
+    uint32_t w = 0, h = 0, b = 0;
+    for (uint32_t cy = 0; cy < n; cy++)
+        for (uint32_t cx = 0; cx < n; cx++) {
+            const lv_image_dsc_t *c = src->tile(z, (x << d) + cx, (y << d) + cy);
+            if (!c || !c->data)
+                continue;
+            if (!out) {
+                b = px_bytes(c);
+                w = c->header.w, h = c->header.h;
+                if (!b || w < n || h < n || !(out = new_tile(c, w, h, b)))
+                    return nullptr;
+                // lo que el mapa no cubre queda del color del papel
+                auto *o = (uint8_t *)out->data;
+                if (b == 2) {
+                    uint16_t p = rgb565(PAPER);
+                    for (uint32_t i = 0; i < w * h; i++)
+                        ((uint16_t *)o)[i] = p;
+                } else
+                    memset(o, 0xFF, (size_t)w * h * b);
+            }
+            if (c->header.cf != out->header.cf || c->header.w != w || c->header.h != h)
+                continue;
+            uint32_t bw = w / n, bh = h / n, sr = row_bytes(c, b);
+            for (uint32_t j = 0; j < bh; j++) {
+                uint8_t *dst = (uint8_t *)out->data + ((size_t)(cy * bh + j) * w + cx * bw) * b;
+                for (uint32_t i = 0; i < bw; i++) {
+                    if (b == 2) { // promedio del bloque de n × n píxeles (RGB565)
+                        uint32_t rs = 0, gs = 0, bs = 0;
+                        for (uint32_t v = 0; v < n; v++) {
+                            auto *r16 = (const uint16_t *)(c->data + (size_t)(j * n + v) * sr) + i * n;
+                            for (uint32_t u = 0; u < n; u++) {
+                                uint16_t p = r16[u];
+                                rs += p >> 11, gs += (p >> 5) & 63, bs += p & 31;
+                            }
+                        }
+                        uint32_t k = n * n;
+                        ((uint16_t *)dst)[i] = (uint16_t)(((rs + k / 2) / k) << 11 | ((gs + k / 2) / k) << 5 | ((bs + k / 2) / k));
+                    } else {
+                        memcpy(dst + (size_t)i * b, c->data + (size_t)(j * n) * sr + (size_t)(i * n) * b, b);
+                    }
+                }
+            }
+        }
+    return out;
+}
+} // namespace
+
+const lv_image_dsc_t *MapScreen::base_tile(TileSource *src, uint32_t x, uint32_t y, std::vector<uint64_t> &keys,
+                                           std::vector<uint64_t> &made)
+{
+    int lo = src->min_zoom(), hi = src->max_zoom(), z = zoom_;
+    if (lo > hi)
+        std::swap(lo, hi);
+    if (z >= lo && z <= hi) {
+        const lv_image_dsc_t *img = src->tile(zoom_, x, y);
+        if (img)
+            keys.push_back(TileSource::key(zoom_, x, y));
+        return img;
+    }
+    uint64_t k = TileSource::key(zoom_, x, y);
+    int d = z > hi ? z - hi : lo - z;
+    if (d > ZOOM_BEYOND)
+        return nullptr;
+    if (z > hi) // la de origen se queda en la caché del mapa mientras se vea
+        keys.push_back(TileSource::key((uint8_t)hi, x >> d, y >> d));
+    for (auto &s : synth_)
+        if (s.key == k) {
+            made.push_back(k);
+            return s.img;
+        }
+    lv_image_dsc_t *img = nullptr;
+    if (z > hi) {
+        const lv_image_dsc_t *p = src->tile((uint8_t)hi, x >> d, y >> d);
+        if (p)
+            img = magnify(p, d, x & ((1u << d) - 1), y & ((1u << d) - 1));
+    } else {
+        img = shrink(src, (uint8_t)lo, d, x, y);
+    }
+    if (img) {
+        synth_.push_back({k, img});
+        made.push_back(k);
+    }
+    return img;
+}
+
+void MapScreen::keep_synth(const std::vector<uint64_t> &made)
+{
+    static constexpr size_t KEEP = 8; // las que se ven (hasta 6) y un par para volver atrás
+    // en los zooms del mapa no hace falta ninguna; si no, se sueltan las más viejas que no se ven
+    for (size_t i = 0; i < synth_.size() && (made.empty() || synth_.size() > KEEP);) {
+        if (std::find(made.begin(), made.end(), synth_[i].key) != made.end()) {
+            i++;
+            continue;
+        }
+        for (auto *t : tiles_)
+            if (t && lv_image_get_src(t) == synth_[i].img)
+                lv_image_set_src(t, nullptr);
+        free_tile(synth_[i].img);
+        synth_.erase(synth_.begin() + (long)i);
+    }
+}
+
+void MapScreen::free_synth()
+{
+    for (auto &s : synth_) {
+        for (auto *t : tiles_)
+            if (t && lv_image_get_src(t) == s.img)
+                lv_image_set_src(t, nullptr);
+        free_tile(s.img);
+    }
+    synth_.clear();
 }
 
 void MapScreen::pan(int32_t dx, int32_t dy)
@@ -928,11 +1149,8 @@ void MapScreen::fit_box(double lat0, double lat1, double lon0, double lon1)
     double x0, y0, x1, y1;
     mercator_px(lat1, lon0, 0, x0, y0); // noroeste
     mercator_px(lat0, lon1, 0, x1, y1); // sureste
-    int lo = 3, hi = 18;
-    if (layer_ >= 0 && layer_ < (int)layers_.size()) {
-        lo = std::max<int>(lo, layers_[layer_]->min_zoom());
-        hi = std::min<int>(hi, layers_[layer_]->max_zoom());
-    }
+    int lo, hi;
+    zoom_limits(lo, hi, true); // encuadrar con zooms que el mapa trae
     int z = lo;
     for (int k = hi; k >= lo; k--) {
         double f = std::pow(2.0, k);
@@ -983,7 +1201,7 @@ void MapScreen::redraw()
     // --- Mapa base
     TileSource *src = (layer_ >= 0 && layer_ < (int)layers_.size()) ? layers_[layer_] : nullptr;
     int used = 0;
-    std::vector<uint64_t> keys;
+    std::vector<uint64_t> keys, made;
     if (src) {
         int32_t tx0 = (int32_t)std::floor(left / 256), ty0 = (int32_t)std::floor(top / 256);
         int32_t tx1 = (int32_t)std::floor((left + MAP_W - 1) / 256), ty1 = (int32_t)std::floor((top + MAP_H - 1) / 256);
@@ -993,10 +1211,9 @@ void MapScreen::redraw()
                 if (used >= 6 || ty < 0 || ty >= n)
                     continue;
                 uint32_t wx = (uint32_t)((tx % n + n) % n);
-                const lv_image_dsc_t *img = src->tile(zoom_, wx, (uint32_t)ty);
+                const lv_image_dsc_t *img = base_tile(src, wx, (uint32_t)ty, keys, made);
                 if (!img)
                     continue;
-                keys.push_back(TileSource::key(zoom_, wx, (uint32_t)ty));
                 lv_obj_t *t = tiles_[used++];
                 if (lv_image_get_src(t) != img)
                     lv_image_set_src(t, img);
@@ -1007,6 +1224,7 @@ void MapScreen::redraw()
     }
     for (int i = used; i < 6; i++)
         show(tiles_[i], false);
+    keep_synth(made);
 
     // --- Cuadrícula UTM sin mapa base (o sin cobertura)
     int glines = 0, grid_step = 0;
@@ -1923,8 +2141,12 @@ void MapScreen::rebuild_layers_panel()
         lv_obj_add_event_cb(
             r, [](lv_event_t *e) {
                 auto *s = static_cast<MapScreen *>(lv_event_get_user_data(e));
-                s->layer_ = (int)(intptr_t)lv_obj_get_user_data((lv_obj_t *)lv_event_get_current_target(e));
-                s->zoom_by(0);
+                int idx = (int)(intptr_t)lv_obj_get_user_data((lv_obj_t *)lv_event_get_current_target(e));
+                if (idx != s->layer_) {
+                    s->free_synth();
+                    s->layer_ = idx;
+                    s->fit_zoom_to_layer();
+                }
                 s->show_panel(PANEL_NONE);
                 s->redraw();
             },
@@ -2873,6 +3095,7 @@ void MapScreen::restore_state(const State &s)
 
 void MapScreen::release(std::vector<lv_group_t *> &groups)
 {
+    free_synth(); // la pantalla nueva arma las suyas
     if (toast_timer_) {
         lv_timer_delete(toast_timer_);
         toast_timer_ = nullptr;
