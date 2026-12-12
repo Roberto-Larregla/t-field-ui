@@ -2,13 +2,14 @@
 # interface, through the device-ui fork that adapts it. The .bin files are kept as an
 # artifact of the run (Actions › Firmware › the run › Artifacts). A vX.Y tag, or running it by
 # hand with "release" set to vX.Y, also publishes the release in Releases (creating the tag),
-# with the .factory.bin and the notes in docs/releases/vX.Y.md.
+# with the .factory.bin (and the program symbols, .elf.gz, only to read a crash) and the notes in
+# docs/releases/vX.Y.md.
 name: Firmware
 
 on:
   push:
     branches: [main]
-    paths: ["src/**", "include/**", "fonts/**", "library.json", ".github/workflows/firmware-version-1-0.yml"]
+    paths: ["src/**", "include/**", "fonts/**", "library.json", ".github/workflows/firmware-1-0.yml"]
     tags: ["v*"]
   workflow_dispatch:
     inputs:
@@ -61,7 +62,7 @@ jobs:
           path: |
             ~/.platformio
             ~/.cache/pip
-          key: pio-${{ env.FIRMWARE_REF }}-${{ hashFiles('t-field-ui/.github/workflows/firmware-version-1-0.yml') }}
+          key: pio-${{ env.FIRMWARE_REF }}-${{ hashFiles('t-field-ui/.github/workflows/firmware-1-0.yml') }}
           restore-keys: pio-${{ env.FIRMWARE_REF }}- # lo ya descargado, aunque este archivo cambie
 
       - name: Build t-deck-tft
@@ -73,6 +74,9 @@ jobs:
           ~/.platformio/penv/bin/pip install -q "pioarduino==6.2.0"
           cd firmware
           pio run -e t-deck-tft
+          # the black box reads the core dump ESP-IDF leaves in flash after a crash: say if it is on
+          cfg=$(find ~/.platformio/packages -path "*esp32s3*" -name sdkconfig | head -n 1)
+          echo "::notice title=core dump::$(grep -hE '^CONFIG_ESP_COREDUMP_(ENABLE_TO_FLASH|DATA_FORMAT_ELF|MAX_TASKS_NUM)=' "$cfg" | tr '\n' ' ') ($cfg)"
 
       - uses: actions/upload-artifact@v4
         with:
@@ -92,7 +96,10 @@ jobs:
           gh release delete "$REL" -R "$GITHUB_REPOSITORY" --cleanup-tag --yes 2>/dev/null || true
           name="t-field-ui-${REL}-t-deck.factory.bin"
           cp "$(ls firmware/.pio/build/t-deck-tft/*.factory.bin | head -n 1)" "$name"
+          # program symbols, to read the addresses a crash leaves in Settings › Node (not for flashing)
+          sym="t-field-ui-${REL}-t-deck-symbols.elf.gz"
+          gzip -9 -c "$(ls firmware/.pio/build/t-deck-tft/*.elf | head -n 1)" > "$sym"
           notes="t-field-ui/docs/releases/${REL}.md"
           [ -f "$notes" ] || notes=/dev/null
-          gh release create "$REL" "$name" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+          gh release create "$REL" "$name" "$sym" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "T-Field UI ${REL}" --notes-file "$notes"
