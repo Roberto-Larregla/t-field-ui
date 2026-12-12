@@ -228,4 +228,30 @@ APP_TEST(ajustes_ultimo_reinicio_inesperado)
         th::kb(LV_KEY_DOWN);
     th::tick(30);
     CHECK(th::visible_text(tr("\xC3\x9Altimo reinicio inesperado")));
+    // un motivo largo (la caja negra del adaptador) se lee entero: la fila crece
+    s.restart_why = "se trab\xC3\xB3 (watchdog de interrupciones) \xC2\xB7 en: leyendo el teclado (I2C) \xC2\xB7 "
+                    "despierta \xC2\xB7 12 sue\xC3\xB1os, 3s tras despertar [u8 s5]";
+    app->set_status(s);
+    app->back();
+    app->show_settings_section(SettingsScreen::S_NODE);
+    th::tick(30);
+    for (int i = 0; i < 12; i++)
+        th::kb(LV_KEY_DOWN);
+    th::tick(30);
+    std::function<lv_obj_t *(lv_obj_t *)> find = [&](lv_obj_t *o) -> lv_obj_t * {
+        if (lv_obj_check_type(o, &lv_label_class) && std::string(lv_label_get_text(o)).find("[u8 s5]") != std::string::npos)
+            return o;
+        for (uint32_t i = 0; i < lv_obj_get_child_count(o); i++)
+            if (lv_obj_t *r = find(lv_obj_get_child(o, (int32_t)i)))
+                return r;
+        return nullptr;
+    };
+    lv_obj_t *why = find(lv_screen_active());
+    CHECK(why != nullptr);
+    if (why) {
+        lv_obj_update_layout(why);
+        lv_obj_t *row = lv_obj_get_parent(why);
+        CHECK(lv_obj_get_height(why) > 20);  // más de una línea
+        CHECK(lv_obj_get_height(row) >= lv_obj_get_y(why) + lv_obj_get_height(why)); // y la fila la contiene
+    }
 }

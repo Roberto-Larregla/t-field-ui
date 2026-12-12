@@ -742,7 +742,8 @@ void SettingsScreen::refresh_rows()
         lv_obj_set_width(r.title, SCREEN_W - 20 - (right ? right + 8 : 0));
         // con segunda línea, fila de 34 px; sin ella, 24
         bool two = r.kind == TEXT || (r.desc && lv_label_get_text(r.desc)[0]);
-        lv_obj_set_height(r.obj, two ? 34 : 24);
+        if (!r.grow)
+            lv_obj_set_height(r.obj, two ? 34 : 24);
         if (r.kind == TEXT) { // la descripción también queda a la izquierda del cuadro
             lv_obj_set_width(r.desc, SCREEN_W - 20 - right - 8);
             lv_obj_set_y(r.title, 1);
@@ -1335,6 +1336,7 @@ void SettingsScreen::sec_node()
     if (!app_->status().restart_why.empty()) { // para saber qué pasó si se reinició sola
         Row &r = add(STATIC, tr("\xC3\x9Altimo reinicio inesperado"), " ");
         // el motivo puede ser largo (qué hacía cuando se trabó): en varias líneas
+        r.grow = true;
         lv_obj_set_height(r.obj, LV_SIZE_CONTENT);
         lv_obj_set_style_pad_bottom(r.obj, 4, 0);
         lv_obj_set_height(r.desc, LV_SIZE_CONTENT);

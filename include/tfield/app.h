@@ -267,6 +267,7 @@ class SettingsScreen {
         bool armed = false;                         // acciones que piden confirmar
         bool confirm = false;
         std::string flash;                          // aviso temporal en la segunda línea
+        bool grow = false;                          // la segunda línea puede ocupar varias (alto según el texto)
     };
     Row &add(Kind k, const char *title, const char *desc = "", bool team = false);
     void build_section(int s);
